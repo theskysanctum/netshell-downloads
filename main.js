@@ -408,6 +408,8 @@ function createWindow({ show = true } = {}) {
     minHeight: 640,
     show,
     backgroundColor: '#0a0a0a',
+    // The window wears the glyph its tile wears, so the bar, Alt-Tab and the taskbar agree.
+    icon: path.join(__dirname, 'assets', 'icon.png'),
     title: 'NetShell Downloads',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
