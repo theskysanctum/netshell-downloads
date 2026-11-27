@@ -86,12 +86,27 @@ async function toSource(source) {
   throw new Error('That is neither an http(s) link, a magnet nor an existing .torrent file.')
 }
 
+/** Real-Debrid's own error codes for /unrestrict/link, as far as this app reacts to them. */
+const UNSUPPORTED_HOSTER = 26
+
+class UnrestrictError extends Error {
+  constructor(message, code) {
+    super(message)
+    this.name = 'UnrestrictError'
+    this.code = code
+  }
+}
+
 /**
- * Real-Debrid unresolve: one hoster link in, one direct link out. Only called when the user has
- * saved a token and the link is a hoster URL, never for magnets or direct links.
+ * Real-Debrid unrestrict: one hoster link in, one direct link out. Only called when the user has
+ * saved a token, and never for magnets.
+ *
+ * A refusal is an UnrestrictError carrying Real-Debrid's own error code, so the caller can tell
+ * "this host was never ours" (26) apart from "your token is bad" (8), "wrong IP" (22) or
+ * "file gone" (23-25). Only the first is a link worth downloading as given.
  */
-async function restrict(hosterUrl, token, { fetchImpl = fetch } = {}) {
-  if (typeof token !== 'string' || token.length === 0) throw new Error('A Real-Debrid token is required.')
+async function unrestrictLink(hosterUrl, token, { fetchImpl = fetch } = {}) {
+  if (typeof token !== 'string' || token.length === 0) throw new UnrestrictError('no token saved', 8)
 
   const response = await fetchImpl(`${REALDEBRID_API}/unrestrict/link`, {
     method: 'POST',
@@ -102,10 +117,25 @@ async function restrict(hosterUrl, token, { fetchImpl = fetch } = {}) {
     body: new URLSearchParams({ link: hosterUrl }).toString(),
   })
 
-  if (!response.ok) throw new Error(`Real-Debrid answered HTTP ${response.status}`)
-  const payload = await response.json()
-  if (typeof payload.download !== 'string') throw new Error('Real-Debrid returned no download link.')
+  let payload = null
+  try {
+    payload = await response.json()
+  } catch {
+    payload = null
+  }
+
+  if (!response.ok || payload === null || typeof payload.download !== 'string') {
+    const code = Number(payload?.error_code ?? 0)
+    const reason = payload?.error ? String(payload.error) : `HTTP ${response.status}`
+    throw new UnrestrictError(`${reason}${code > 0 ? ` (${code})` : ''}`, code)
+  }
+
   return { url: payload.download, fileName: payload.filename || null, size: payload.filesize || null }
+}
+
+/** True only for "this hoster is not Real-Debrid's", the one case a direct link is still right. */
+function isUnsupportedHoster(error) {
+  return error instanceof UnrestrictError && error.code === UNSUPPORTED_HOSTER
 }
 
 /**
@@ -154,9 +184,12 @@ async function routeFile({ filePath, romsRoot, slug = null }) {
 
 module.exports = {
   REALDEBRID_API,
+  UNSUPPORTED_HOSTER,
+  UnrestrictError,
   Aria2Client,
   toSource,
-  restrict,
+  unrestrictLink,
+  isUnsupportedHoster,
   destinationFor,
   routeFile,
 }

@@ -295,31 +295,18 @@ function registerHandlers() {
     if (!aria2State.running || aria2Client === null) throw new Error('Start the aria2 engine first.')
 
     const source = await queue.toSource(payload.source)
-    let uri = source.uri
-    let spinner = null
-
-    if (source.kind === 'http' && typeof currentSettings().realDebridToken === 'string' && currentSettings().realDebridToken.length > 0) {
-      // A hoster link needs unresolving; a direct link is left alone by trying and failing softly.
-      try {
-        spinner = await queue.restrict(uri, currentSettings().realDebridToken)
-        uri = spinner.url
-      } catch {
-        spinner = null
-      }
-    }
-
     const id = `job-${Date.now()}-${randomBytes(2).toString('hex')}`
     const slug = typeof payload.slug === 'string' && payload.slug.length > 0 ? payload.slug : null
     const job = {
       id,
-      name: spinner?.fileName || source.name,
+      name: source.name,
       kind: source.kind,
       source: payload.source,
       slug,
       gid: null,
       status: 'adding',
       bytesDone: 0,
-      bytesTotal: spinner?.size ?? 0,
+      bytesTotal: 0,
       speed: 0,
       error: null,
       routedTo: null,
@@ -329,6 +316,30 @@ function registerHandlers() {
 
     currentJobs().unshift(job)
     saveJobs()
+
+    const token = currentSettings().realDebridToken
+    let uri = source.uri
+
+    if (source.kind === 'http' && typeof token === 'string' && token.length > 0) {
+      try {
+        const resolved = await queue.unrestrictLink(uri, token)
+        uri = resolved.url
+        if (resolved.fileName) job.name = resolved.fileName
+        if (resolved.size) job.bytesTotal = resolved.size
+      } catch (error) {
+        // Only "this host is not Real-Debrid's" leaves the link as it came. A bad token, a blocked
+        // IP, a dead or forbidden file fails the job here: handing aria2 the hoster page would
+        // save an HTML error as a ROM and report success.
+        if (!queue.isUnsupportedHoster(error)) {
+          job.status = 'error'
+          job.error = `Real-Debrid: ${error.message}`
+          saveJobs()
+          publish()
+          return buildState()
+        }
+      }
+    }
+
     publish()
 
     const options = { dir: jobDirectory(job) }

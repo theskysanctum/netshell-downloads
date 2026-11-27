@@ -1,6 +1,6 @@
 {
   "name": "netshell-downloads",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "NetShell Downloads: an aria2c queue that files finished ROMs into the platform folders",
   "main": "main.js",
