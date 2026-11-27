@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'" />
+    <title>NetShell Downloads</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <div class="brand">
+        <span class="mark">N</span>
+        <div>
+          <h1>NetShell Downloads</h1>
+          <p class="sub" id="core-line">Loading core…</p>
+        </div>
+      </div>
+      <button class="ghost" id="start-engine">Start aria2</button>
+    </header>
+
+    <main>
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Folders</h2>
+          <p>Finished files are filed into <code>&lt;ROM root&gt;/&lt;slug&gt;</code>, the folders NetShell Setup creates.</p>
+        </div>
+        <div class="row">
+          <label>ROM root</label>
+          <code id="roms-root">—</code>
+          <button class="ghost" data-pick="roms">Choose…</button>
+        </div>
+        <div class="row">
+          <label>Staging</label>
+          <code id="staging-dir">—</code>
+          <button class="ghost" data-pick="staging">Choose…</button>
+        </div>
+        <div class="row">
+          <label>aria2c.exe</label>
+          <code id="aria2-path">—</code>
+          <button class="ghost" data-pick="aria2">Choose…</button>
+        </div>
+        <p class="hint" id="engine-line">Engine: checking…</p>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Add a download</h2>
+          <p>An http(s) link, a magnet, or a .torrent file. A hoster link is unresolve-d first when a Real-Debrid token is saved.</p>
+        </div>
+        <div class="row add-row">
+          <label for="source">Source</label>
+          <input id="source" placeholder="https://… or magnet:?xt=…" autocomplete="off" spellcheck="false" />
+          <button class="ghost" id="pick-torrent">.torrent…</button>
+        </div>
+        <div class="row">
+          <label for="platform">Platform</label>
+          <select id="platform"></select>
+          <button class="primary" id="add">Add</button>
+        </div>
+        <form class="row form" id="token-form">
+          <label for="token">Real-Debrid</label>
+          <input id="token" type="password" placeholder="API token (optional)" autocomplete="off" />
+          <button class="ghost" type="submit">Save</button>
+        </form>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Queue</h2>
+          <p>aria2 does the transferring; this list is its state, polled from the RPC.</p>
+        </div>
+        <ul class="jobs" id="jobs"></ul>
+      </section>
+
+      <section class="panel log-panel">
+        <div class="panel-head">
+          <h2>Activity</h2>
+        </div>
+        <ol class="log" id="log"></ol>
+      </section>
+    </main>
+
+    <script src="renderer.js"></script>
+  </body>
+</html>

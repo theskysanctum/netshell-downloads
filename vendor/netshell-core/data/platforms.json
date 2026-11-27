@@ -1,0 +1,1965 @@
+{
+  "schemaVersion": 1,
+  "coreVersion": "1.1.0",
+  "source": {
+    "repo": "theskysanctum/gridshell",
+    "ref": "master",
+    "commit": "8163e9df1ca49e5da77eaee534a0b350e3828feb"
+  },
+  "platforms": [
+    {
+      "slug": "cave3rd",
+      "name": "Cave 3rd Generation",
+      "category": "Arcade",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "daphne",
+      "name": "Daphne (LaserDisc)",
+      "category": "Arcade",
+      "extensions": [
+        ".zip",
+        ".7z",
+        ".daphne"
+      ]
+    },
+    {
+      "slug": "dice",
+      "name": "Dreamcast Interactive CE Arcade (DICE)",
+      "category": "Arcade",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "fbneo",
+      "name": "FinalBurn Neo",
+      "category": "Arcade",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "gaelco",
+      "name": "Gaelco",
+      "category": "Arcade",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "mame",
+      "name": "MAME",
+      "category": "Arcade",
+      "extensions": [
+        ".zip",
+        ".7z",
+        ".chd"
+      ]
+    },
+    {
+      "slug": "namco22",
+      "name": "Namco System 22",
+      "category": "Arcade",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "namco2x6",
+      "name": "Namco System 2x6",
+      "category": "Arcade",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "triforce",
+      "name": "Nintendo/Sega/Namco Triforce",
+      "category": "Arcade",
+      "extensions": [
+        ".zip",
+        ".7z",
+        ".gcm",
+        ".iso"
+      ]
+    },
+    {
+      "slug": "openbor",
+      "name": "OpenBOR",
+      "category": "Arcade",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "teknoparrot",
+      "name": "TeknoParrot",
+      "category": "Arcade",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "atomiswave",
+      "name": "Sega Atomiswave",
+      "category": "Arcade",
+      "extensions": [
+        ".zip",
+        ".7z",
+        ".chd"
+      ]
+    },
+    {
+      "slug": "chihiro",
+      "name": "Sega Chihiro",
+      "category": "Arcade",
+      "extensions": [
+        ".zip",
+        ".7z",
+        ".gdi",
+        ".chd"
+      ]
+    },
+    {
+      "slug": "hikaru",
+      "name": "Sega Hikaru",
+      "category": "Arcade",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "lindbergh",
+      "name": "Sega Lindbergh",
+      "category": "Arcade",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "model1",
+      "name": "Sega Model 1",
+      "category": "Arcade",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "model2",
+      "name": "Sega Model 2",
+      "category": "Arcade",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "model3",
+      "name": "Sega Model 3",
+      "category": "Arcade",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "naomi",
+      "name": "Sega NAOMI",
+      "category": "Arcade",
+      "extensions": [
+        ".zip",
+        ".7z",
+        ".chd"
+      ]
+    },
+    {
+      "slug": "naomi2",
+      "name": "Sega NAOMI 2",
+      "category": "Arcade",
+      "extensions": [
+        ".zip",
+        ".7z",
+        ".chd"
+      ]
+    },
+    {
+      "slug": "systemsp",
+      "name": "Sega System SP",
+      "category": "Arcade",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "singe",
+      "name": "Singe (LaserDisc)",
+      "category": "Arcade",
+      "extensions": [
+        ".zip",
+        ".7z",
+        ".singe",
+        ".daphne"
+      ]
+    },
+    {
+      "slug": "3do",
+      "name": "3DO",
+      "category": "Home Console",
+      "extensions": [
+        ".cue",
+        ".bin",
+        ".chd",
+        ".iso"
+      ]
+    },
+    {
+      "slug": "gx4000",
+      "name": "Amstrad GX4000",
+      "category": "Home Console",
+      "extensions": [
+        ".cpr",
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "apfm1000",
+      "name": "APF-M1000",
+      "category": "Home Console",
+      "extensions": [
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "atari2600",
+      "name": "Atari 2600",
+      "category": "Home Console",
+      "extensions": [
+        ".a26",
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "atari5200",
+      "name": "Atari 5200",
+      "category": "Home Console",
+      "extensions": [
+        ".a52",
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "atari7800",
+      "name": "Atari 7800",
+      "category": "Home Console",
+      "extensions": [
+        ".a78",
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "jaguar",
+      "name": "Atari Jaguar",
+      "category": "Home Console",
+      "extensions": [
+        ".j64",
+        ".jag",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "jaguarcd",
+      "name": "Atari Jaguar CD",
+      "category": "Home Console",
+      "extensions": [
+        ".cue",
+        ".bin",
+        ".chd",
+        ".iso"
+      ]
+    },
+    {
+      "slug": "astrocade",
+      "name": "Bally Astrocade",
+      "category": "Home Console",
+      "extensions": [
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "sv8000",
+      "name": "Bandai Super Vision 8000",
+      "category": "Home Console",
+      "extensions": [
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "loopy",
+      "name": "Casio Loopy",
+      "category": "Home Console",
+      "extensions": [
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "pv1000",
+      "name": "Casio PV-1000",
+      "category": "Home Console",
+      "extensions": [
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "pv2000",
+      "name": "Casio PV-2000",
+      "category": "Home Console",
+      "extensions": [
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "colecovision",
+      "name": "ColecoVision",
+      "category": "Home Console",
+      "extensions": [
+        ".col",
+        ".bin",
+        ".rom",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "amigacd32",
+      "name": "Commodore Amiga CD32",
+      "category": "Home Console",
+      "extensions": [
+        ".cue",
+        ".bin",
+        ".iso",
+        ".chd"
+      ]
+    },
+    {
+      "slug": "amigacdtv",
+      "name": "Commodore Amiga CDTV",
+      "category": "Home Console",
+      "extensions": [
+        ".cue",
+        ".bin",
+        ".iso",
+        ".chd"
+      ]
+    },
+    {
+      "slug": "ctvboy",
+      "name": "CTV Boy",
+      "category": "Home Console",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "arcadia",
+      "name": "Emerson Arcadia 2001",
+      "category": "Home Console",
+      "extensions": [
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "advision",
+      "name": "Entex Adventure Vision",
+      "category": "Home Console",
+      "extensions": [
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "cassettevision",
+      "name": "Epoch Cassette Vision",
+      "category": "Home Console",
+      "extensions": [
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "scv",
+      "name": "Epoch Super Cassette Vision",
+      "category": "Home Console",
+      "extensions": [
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "channelf",
+      "name": "Fairchild Channel F",
+      "category": "Home Console",
+      "extensions": [
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "fds",
+      "name": "Famicom Disk System",
+      "category": "Home Console",
+      "extensions": [
+        ".fds",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "supracan",
+      "name": "Funtech Super A'Can",
+      "category": "Home Console",
+      "extensions": [
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "gong",
+      "name": "Gong (TV Game)",
+      "category": "Home Console",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "intellivision",
+      "name": "Intellivision",
+      "category": "Home Console",
+      "extensions": [
+        ".int",
+        ".bin",
+        ".rom",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "vc4000",
+      "name": "Interton VC 4000",
+      "category": "Home Console",
+      "extensions": [
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "lowresnx",
+      "name": "LowRes NX",
+      "category": "Home Console",
+      "extensions": [
+        ".nx"
+      ]
+    },
+    {
+      "slug": "odyssey2",
+      "name": "Magnavox Odyssey2",
+      "category": "Home Console",
+      "extensions": [
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "megadrive-msu",
+      "name": "Mega Drive MSU",
+      "category": "Home Console",
+      "extensions": [
+        ".md",
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "xbox",
+      "name": "Microsoft Xbox",
+      "category": "Home Console",
+      "extensions": [
+        ".iso",
+        ".xiso"
+      ]
+    },
+    {
+      "slug": "xbox360",
+      "name": "Microsoft Xbox 360",
+      "category": "Home Console",
+      "extensions": [
+        ".iso"
+      ]
+    },
+    {
+      "slug": "neogeo",
+      "name": "Neo Geo",
+      "category": "Home Console",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "neogeocd",
+      "name": "Neo Geo CD",
+      "category": "Home Console",
+      "extensions": [
+        ".cue",
+        ".bin",
+        ".chd",
+        ".iso"
+      ]
+    },
+    {
+      "slug": "nes",
+      "name": "Nintendo (NES)",
+      "category": "Home Console",
+      "extensions": [
+        ".nes",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "n64",
+      "name": "Nintendo 64",
+      "category": "Home Console",
+      "extensions": [
+        ".n64",
+        ".z64",
+        ".v64"
+      ]
+    },
+    {
+      "slug": "n64dd",
+      "name": "Nintendo 64DD",
+      "category": "Home Console",
+      "extensions": [
+        ".ndd",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "gamecube",
+      "name": "Nintendo GameCube",
+      "category": "Home Console",
+      "extensions": [
+        ".iso",
+        ".rvz",
+        ".gcm",
+        ".ciso"
+      ]
+    },
+    {
+      "slug": "virtualboy",
+      "name": "Nintendo Virtual Boy",
+      "category": "Home Console",
+      "extensions": [
+        ".vb",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "wii",
+      "name": "Nintendo Wii",
+      "category": "Home Console",
+      "extensions": [
+        ".iso",
+        ".rvz",
+        ".wbfs",
+        ".ciso"
+      ]
+    },
+    {
+      "slug": "wiiu",
+      "name": "Nintendo Wii U",
+      "category": "Home Console",
+      "extensions": [
+        ".wud",
+        ".wux",
+        ".rpx"
+      ]
+    },
+    {
+      "slug": "switch",
+      "name": "Nintendo Switch",
+      "category": "Home Console",
+      "extensions": [
+        ".nsp",
+        ".xci"
+      ]
+    },
+    {
+      "slug": "multivision",
+      "name": "Othello Multivision",
+      "category": "Home Console",
+      "extensions": [
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "pcengine",
+      "name": "PC Engine / TurboGrafx-16",
+      "category": "Home Console",
+      "extensions": [
+        ".pce",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "pcenginecd",
+      "name": "PC Engine CD / TurboGrafx-CD",
+      "category": "Home Console",
+      "extensions": [
+        ".cue",
+        ".bin",
+        ".chd",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "supergrafx",
+      "name": "PC Engine SuperGrafx",
+      "category": "Home Console",
+      "extensions": [
+        ".pce",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "pcfx",
+      "name": "PC-FX",
+      "category": "Home Console",
+      "extensions": [
+        ".cue",
+        ".bin",
+        ".chd",
+        ".iso"
+      ]
+    },
+    {
+      "slug": "cdi",
+      "name": "Philips CD-i",
+      "category": "Home Console",
+      "extensions": [
+        ".cue",
+        ".bin",
+        ".chd",
+        ".iso"
+      ]
+    },
+    {
+      "slug": "videopacplus",
+      "name": "Philips Videopac+",
+      "category": "Home Console",
+      "extensions": [
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "pico8",
+      "name": "PICO-8",
+      "category": "Home Console",
+      "extensions": [
+        ".p8",
+        ".png"
+      ]
+    },
+    {
+      "slug": "tvgames",
+      "name": "Plug & Play TV Games",
+      "category": "Home Console",
+      "extensions": [
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "pyxel",
+      "name": "Pyxel",
+      "category": "Home Console",
+      "extensions": [
+        ".pyxapp"
+      ]
+    },
+    {
+      "slug": "satellaview",
+      "name": "Satellaview",
+      "category": "Home Console",
+      "extensions": [
+        ".sfc",
+        ".bs",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "sega32x",
+      "name": "Sega 32X",
+      "category": "Home Console",
+      "extensions": [
+        ".32x",
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "beena",
+      "name": "Sega Beena",
+      "category": "Home Console",
+      "extensions": [
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "dreamcast",
+      "name": "Sega Dreamcast",
+      "category": "Home Console",
+      "extensions": [
+        ".gdi",
+        ".cdi",
+        ".chd",
+        ".iso"
+      ]
+    },
+    {
+      "slug": "megadrive",
+      "name": "Sega Genesis / Mega Drive",
+      "category": "Home Console",
+      "extensions": [
+        ".md",
+        ".gen",
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "mastersystem",
+      "name": "Sega Master System",
+      "category": "Home Console",
+      "extensions": [
+        ".sms",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "megacd",
+      "name": "Sega Mega-CD / Sega CD",
+      "category": "Home Console",
+      "extensions": [
+        ".cue",
+        ".bin",
+        ".chd",
+        ".iso",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "pico",
+      "name": "Sega Pico",
+      "category": "Home Console",
+      "extensions": [
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "saturn",
+      "name": "Sega Saturn",
+      "category": "Home Console",
+      "extensions": [
+        ".cue",
+        ".bin",
+        ".chd",
+        ".iso"
+      ]
+    },
+    {
+      "slug": "sg1000",
+      "name": "Sega SG-1000",
+      "category": "Home Console",
+      "extensions": [
+        ".sg",
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "snes-msu1",
+      "name": "SNES MSU-1",
+      "category": "Home Console",
+      "extensions": [
+        ".sfc",
+        ".smc",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "psx",
+      "name": "Sony PlayStation 1",
+      "category": "Home Console",
+      "extensions": [
+        ".bin",
+        ".cue",
+        ".img",
+        ".pbp",
+        ".chd"
+      ]
+    },
+    {
+      "slug": "ps2",
+      "name": "Sony PlayStation 2",
+      "category": "Home Console",
+      "extensions": [
+        ".iso",
+        ".bin",
+        ".mdf",
+        ".chd"
+      ]
+    },
+    {
+      "slug": "ps3",
+      "name": "Sony PlayStation 3",
+      "category": "Home Console",
+      "extensions": [
+        ".iso",
+        ".pkg"
+      ]
+    },
+    {
+      "slug": "ps4",
+      "name": "Sony PlayStation 4",
+      "category": "Home Console",
+      "extensions": [
+        ".iso"
+      ]
+    },
+    {
+      "slug": "sufami",
+      "name": "SuFami Turbo",
+      "category": "Home Console",
+      "extensions": [
+        ".sfc",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "sgb",
+      "name": "Super Game Boy",
+      "category": "Home Console",
+      "extensions": [
+        ".gb",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "sgb-msu1",
+      "name": "Super Game Boy MSU-1",
+      "category": "Home Console",
+      "extensions": [
+        ".gb",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "snes",
+      "name": "Super Nintendo (SNES)",
+      "category": "Home Console",
+      "extensions": [
+        ".sfc",
+        ".smc",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "tic80",
+      "name": "TIC-80",
+      "category": "Home Console",
+      "extensions": [
+        ".tic"
+      ]
+    },
+    {
+      "slug": "uzebox",
+      "name": "Uzebox",
+      "category": "Home Console",
+      "extensions": [
+        ".uze",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "vectrex",
+      "name": "Vectrex",
+      "category": "Home Console",
+      "extensions": [
+        ".vec",
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "vircon32",
+      "name": "Vircon32",
+      "category": "Home Console",
+      "extensions": [
+        ".v32"
+      ]
+    },
+    {
+      "slug": "voxatron",
+      "name": "Voxatron",
+      "category": "Home Console",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "crvision",
+      "name": "VTech CreatiVision",
+      "category": "Home Console",
+      "extensions": [
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "socrates",
+      "name": "VTech Socrates",
+      "category": "Home Console",
+      "extensions": [
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "vsmile",
+      "name": "VTech V.Smile",
+      "category": "Home Console",
+      "extensions": [
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "wasm4",
+      "name": "WASM-4",
+      "category": "Home Console",
+      "extensions": [
+        ".wasm"
+      ]
+    },
+    {
+      "slug": "arduboy",
+      "name": "Arduboy",
+      "category": "Portable Game Console",
+      "extensions": [
+        ".hex",
+        ".arduboy"
+      ]
+    },
+    {
+      "slug": "lynx",
+      "name": "Atari Lynx",
+      "category": "Portable Game Console",
+      "extensions": [
+        ".lnx",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "wswan",
+      "name": "Bandai WonderSwan",
+      "category": "Portable Game Console",
+      "extensions": [
+        ".ws",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "wswanc",
+      "name": "Bandai WonderSwan Color",
+      "category": "Portable Game Console",
+      "extensions": [
+        ".wsc",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "gamate",
+      "name": "Bit Corporation Gamate",
+      "category": "Portable Game Console",
+      "extensions": [
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "gamepock",
+      "name": "Epoch Game Pocket Computer",
+      "category": "Portable Game Console",
+      "extensions": [
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "gameandwatch",
+      "name": "Game & Watch",
+      "category": "Portable Game Console",
+      "extensions": [
+        ".mgw",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "gb",
+      "name": "Game Boy",
+      "category": "Portable Game Console",
+      "extensions": [
+        ".gb",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "gb2players",
+      "name": "Game Boy (2 Players)",
+      "category": "Portable Game Console",
+      "extensions": [
+        ".gb",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "gba",
+      "name": "Game Boy Advance",
+      "category": "Portable Game Console",
+      "extensions": [
+        ".gba",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "gbc",
+      "name": "Game Boy Color",
+      "category": "Portable Game Console",
+      "extensions": [
+        ".gbc",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "gbc2players",
+      "name": "Game Boy Color (2 Players)",
+      "category": "Portable Game Console",
+      "extensions": [
+        ".gbc",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "gp32",
+      "name": "GamePark GP32",
+      "category": "Portable Game Console",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "gmaster",
+      "name": "Hartung Game Master",
+      "category": "Portable Game Console",
+      "extensions": [
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "lcdgames",
+      "name": "LCD Handheld Games",
+      "category": "Portable Game Console",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "megaduck",
+      "name": "Mega Duck",
+      "category": "Portable Game Console",
+      "extensions": [
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "ngp",
+      "name": "Neo Geo Pocket",
+      "category": "Portable Game Console",
+      "extensions": [
+        ".ngp",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "ngpc",
+      "name": "Neo Geo Pocket Color",
+      "category": "Portable Game Console",
+      "extensions": [
+        ".ngc",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "3ds",
+      "name": "Nintendo 3DS",
+      "category": "Portable Game Console",
+      "extensions": [
+        ".3ds",
+        ".cia"
+      ]
+    },
+    {
+      "slug": "nds",
+      "name": "Nintendo DS",
+      "category": "Portable Game Console",
+      "extensions": [
+        ".nds",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "pokemini",
+      "name": "Nintendo Pokémon Mini",
+      "category": "Portable Game Console",
+      "extensions": [
+        ".min",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "gamegear",
+      "name": "Sega Game Gear",
+      "category": "Portable Game Console",
+      "extensions": [
+        ".gg",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "psvita",
+      "name": "Sony PS Vita",
+      "category": "Portable Game Console",
+      "extensions": [
+        ".vpk"
+      ]
+    },
+    {
+      "slug": "psp",
+      "name": "Sony PSP",
+      "category": "Portable Game Console",
+      "extensions": [
+        ".iso",
+        ".cso",
+        ".pbp"
+      ]
+    },
+    {
+      "slug": "gamecom",
+      "name": "Tiger Game.com",
+      "category": "Portable Game Console",
+      "extensions": [
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "vemulator",
+      "name": "V.Smile Emulator",
+      "category": "Portable Game Console",
+      "extensions": [
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "supervision",
+      "name": "Watara Supervision",
+      "category": "Portable Game Console",
+      "extensions": [
+        ".sv",
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "archimedes",
+      "name": "Acorn Archimedes",
+      "category": "Home Computer",
+      "extensions": [
+        ".adf",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "atom",
+      "name": "Acorn Atom",
+      "category": "Home Computer",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "bbcmicro",
+      "name": "Acorn BBC Micro",
+      "category": "Home Computer",
+      "extensions": [
+        ".ssd",
+        ".dsd",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "electron",
+      "name": "Acorn Electron",
+      "category": "Home Computer",
+      "extensions": [
+        ".ssd",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "flash",
+      "name": "Adobe Flash",
+      "category": "Home Computer",
+      "extensions": [
+        ".swf"
+      ]
+    },
+    {
+      "slug": "amstradcpc",
+      "name": "Amstrad CPC",
+      "category": "Home Computer",
+      "extensions": [
+        ".dsk",
+        ".cdt",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "pcw",
+      "name": "Amstrad PCW",
+      "category": "Home Computer",
+      "extensions": [
+        ".dsk",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "apple2",
+      "name": "Apple II",
+      "category": "Home Computer",
+      "extensions": [
+        ".dsk",
+        ".po",
+        ".nib",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "apple2gs",
+      "name": "Apple IIGS",
+      "category": "Home Computer",
+      "extensions": [
+        ".2mg",
+        ".dsk",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "macintosh",
+      "name": "Apple Macintosh",
+      "category": "Home Computer",
+      "extensions": [
+        ".img",
+        ".dsk",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "atari800",
+      "name": "Atari 800",
+      "category": "Home Computer",
+      "extensions": [
+        ".atr",
+        ".xex",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "atarist",
+      "name": "Atari ST",
+      "category": "Home Computer",
+      "extensions": [
+        ".st",
+        ".msa",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "xegs",
+      "name": "Atari XEGS",
+      "category": "Home Computer",
+      "extensions": [
+        ".atr",
+        ".xex",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "rx78",
+      "name": "Bandai RX-78",
+      "category": "Home Computer",
+      "extensions": [
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "camplynx",
+      "name": "Camputers Lynx",
+      "category": "Home Computer",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "adam",
+      "name": "Coleco Adam",
+      "category": "Home Computer",
+      "extensions": [
+        ".dsk",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "commanderx16",
+      "name": "Commander X16",
+      "category": "Home Computer",
+      "extensions": [
+        ".prg",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "c128",
+      "name": "Commodore 128",
+      "category": "Home Computer",
+      "extensions": [
+        ".d64",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "c64",
+      "name": "Commodore 64",
+      "category": "Home Computer",
+      "extensions": [
+        ".d64",
+        ".t64",
+        ".prg",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "amiga1200",
+      "name": "Commodore Amiga 1200",
+      "category": "Home Computer",
+      "extensions": [
+        ".adf",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "amiga500",
+      "name": "Commodore Amiga 500",
+      "category": "Home Computer",
+      "extensions": [
+        ".adf",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "amigaocsecs",
+      "name": "Commodore Amiga (OCS/ECS)",
+      "category": "Home Computer",
+      "extensions": [
+        ".adf",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "pet",
+      "name": "Commodore PET",
+      "category": "Home Computer",
+      "extensions": [
+        ".prg",
+        ".d64",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "cplus4",
+      "name": "Commodore Plus/4",
+      "category": "Home Computer",
+      "extensions": [
+        ".d64",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "c20",
+      "name": "Commodore VIC-20",
+      "category": "Home Computer",
+      "extensions": [
+        ".prg",
+        ".d64",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "pdp1",
+      "name": "DEC PDP-1",
+      "category": "Home Computer",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "dos",
+      "name": "DOS (x86)",
+      "category": "Home Computer",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "dragon64",
+      "name": "Dragon 64",
+      "category": "Home Computer",
+      "extensions": [
+        ".cas",
+        ".dsk",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "cgenie",
+      "name": "EACA Colour Genie",
+      "category": "Home Computer",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "bk",
+      "name": "Elektronika BK",
+      "category": "Home Computer",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "enterprise",
+      "name": "Enterprise",
+      "category": "Home Computer",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "fmtowns",
+      "name": "Fujitsu FM Towns",
+      "category": "Home Computer",
+      "extensions": [
+        ".cue",
+        ".bin",
+        ".iso",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "fm7",
+      "name": "Fujitsu FM-7",
+      "category": "Home Computer",
+      "extensions": [
+        ".d77",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "msxturbor",
+      "name": "MSX Turbo R",
+      "category": "Home Computer",
+      "extensions": [
+        ".rom",
+        ".dsk",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "msx1",
+      "name": "MSX1",
+      "category": "Home Computer",
+      "extensions": [
+        ".rom",
+        ".dsk",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "msx2",
+      "name": "MSX2",
+      "category": "Home Computer",
+      "extensions": [
+        ".rom",
+        ".dsk",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "msx2+",
+      "name": "MSX2+",
+      "category": "Home Computer",
+      "extensions": [
+        ".rom",
+        ".dsk",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "pc60",
+      "name": "NEC PC-6001",
+      "category": "Home Computer",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "pc80",
+      "name": "NEC PC-8001",
+      "category": "Home Computer",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "pc88",
+      "name": "NEC PC-8800",
+      "category": "Home Computer",
+      "extensions": [
+        ".d88",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "pc98",
+      "name": "NEC PC-9801",
+      "category": "Home Computer",
+      "extensions": [
+        ".d98",
+        ".fdi",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "oricatmos",
+      "name": "Oric Atmos",
+      "category": "Home Computer",
+      "extensions": [
+        ".dsk",
+        ".tap",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "samcoupe",
+      "name": "SAM Coupé",
+      "category": "Home Computer",
+      "extensions": [
+        ".dsk",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "scummvm",
+      "name": "ScummVM",
+      "category": "Home Computer",
+      "extensions": [
+        ".scummvm",
+        ".squashfs"
+      ]
+    },
+    {
+      "slug": "segaai",
+      "name": "Sega AI Computer",
+      "category": "Home Computer",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "sc3000",
+      "name": "Sega SC-3000",
+      "category": "Home Computer",
+      "extensions": [
+        ".sc",
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "mz2000",
+      "name": "Sharp MZ-2000",
+      "category": "Home Computer",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "mz2500",
+      "name": "Sharp MZ-2500",
+      "category": "Home Computer",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "mz700",
+      "name": "Sharp MZ-700",
+      "category": "Home Computer",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "mz800",
+      "name": "Sharp MZ-800",
+      "category": "Home Computer",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "mz80k",
+      "name": "Sharp MZ-80K",
+      "category": "Home Computer",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "x1",
+      "name": "Sharp X1",
+      "category": "Home Computer",
+      "extensions": [
+        ".dx1",
+        ".2d",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "x68000",
+      "name": "Sharp X68000",
+      "category": "Home Computer",
+      "extensions": [
+        ".dim",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "zxspectrum",
+      "name": "Sinclair ZX Spectrum",
+      "category": "Home Computer",
+      "extensions": [
+        ".tzx",
+        ".tap",
+        ".z80",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "zx81",
+      "name": "Sinclair ZX81",
+      "category": "Home Computer",
+      "extensions": [
+        ".p",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "spectravideo",
+      "name": "Spectravideo",
+      "category": "Home Computer",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "coco",
+      "name": "Tandy Color Computer",
+      "category": "Home Computer",
+      "extensions": [
+        ".cas",
+        ".dsk",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "mc10",
+      "name": "Tandy MC-10",
+      "category": "Home Computer",
+      "extensions": [
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "trs80",
+      "name": "Tandy TRS-80",
+      "category": "Home Computer",
+      "extensions": [
+        ".dsk",
+        ".cas",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "vis",
+      "name": "Tandy VIS",
+      "category": "Home Computer",
+      "extensions": [
+        ".iso",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "ti99",
+      "name": "Texas Instruments TI-99",
+      "category": "Home Computer",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "thomson",
+      "name": "Thomson MO/TO",
+      "category": "Home Computer",
+      "extensions": [
+        ".fd",
+        ".k7",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "tutor",
+      "name": "Tomy Tutor",
+      "category": "Home Computer",
+      "extensions": [
+        ".bin",
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "tvc",
+      "name": "Videoton TVC",
+      "category": "Home Computer",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    },
+    {
+      "slug": "vpinball",
+      "name": "Visual Pinball",
+      "category": "Home Computer",
+      "extensions": [
+        ".vpx"
+      ]
+    },
+    {
+      "slug": "laser310",
+      "name": "VTech Laser 310",
+      "category": "Home Computer",
+      "extensions": [
+        ".zip",
+        ".7z"
+      ]
+    }
+  ]
+}

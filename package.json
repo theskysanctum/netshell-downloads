@@ -1,0 +1,15 @@
+{
+  "name": "netshell-downloads",
+  "version": "0.1.0",
+  "private": true,
+  "description": "NetShell Downloads: an aria2c queue that files finished ROMs into the platform folders",
+  "main": "main.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "electron .",
+    "smoke": "electron . --smoke"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0"
+  }
+}

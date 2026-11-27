@@ -1,0 +1,3 @@
+# The vendored core records a content hash of its own files (CORE_VERSION), so it must
+# check out byte-for-byte as synced. Never convert its line endings.
+vendor/netshell-core/** -text

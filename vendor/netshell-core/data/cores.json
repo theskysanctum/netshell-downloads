@@ -1,0 +1,255 @@
+{
+  "schemaVersion": 1,
+  "coreVersion": "1.1.0",
+  "source": {
+    "repo": "theskysanctum/gridshell",
+    "ref": "master",
+    "commit": "8163e9df1ca49e5da77eaee534a0b350e3828feb"
+  },
+  "cores": [
+    {
+      "slug": "3ds",
+      "core": "azahar"
+    },
+    {
+      "slug": "amiga1200",
+      "core": "puae"
+    },
+    {
+      "slug": "amiga500",
+      "core": "puae"
+    },
+    {
+      "slug": "amstradcpc",
+      "core": "cap32"
+    },
+    {
+      "slug": "apple2",
+      "core": "applewin"
+    },
+    {
+      "slug": "atari2600",
+      "core": "stella"
+    },
+    {
+      "slug": "atari7800",
+      "core": "prosystem"
+    },
+    {
+      "slug": "atari800",
+      "core": "atari800"
+    },
+    {
+      "slug": "atarist",
+      "core": "hatari"
+    },
+    {
+      "slug": "c128",
+      "core": "vice_x128"
+    },
+    {
+      "slug": "c64",
+      "core": "vice_x64sc"
+    },
+    {
+      "slug": "colecovision",
+      "core": "gearcoleco"
+    },
+    {
+      "slug": "dreamcast",
+      "core": "flycast"
+    },
+    {
+      "slug": "fds",
+      "core": "fceumm"
+    },
+    {
+      "slug": "gamecube",
+      "core": "dolphin"
+    },
+    {
+      "slug": "gamegear",
+      "core": "genesis_plus_gx"
+    },
+    {
+      "slug": "gb",
+      "core": "gambatte"
+    },
+    {
+      "slug": "gb2players",
+      "core": "gambatte"
+    },
+    {
+      "slug": "gba",
+      "core": "mgba"
+    },
+    {
+      "slug": "gbc",
+      "core": "gambatte"
+    },
+    {
+      "slug": "gbc2players",
+      "core": "gambatte"
+    },
+    {
+      "slug": "intellivision",
+      "core": "freeintv"
+    },
+    {
+      "slug": "jaguar",
+      "core": "virtualjaguar"
+    },
+    {
+      "slug": "lynx",
+      "core": "handy"
+    },
+    {
+      "slug": "mastersystem",
+      "core": "genesis_plus_gx"
+    },
+    {
+      "slug": "megacd",
+      "core": "genesis_plus_gx"
+    },
+    {
+      "slug": "megadrive",
+      "core": "genesis_plus_gx"
+    },
+    {
+      "slug": "msx1",
+      "core": "bluemsx"
+    },
+    {
+      "slug": "msx2",
+      "core": "bluemsx"
+    },
+    {
+      "slug": "msx2+",
+      "core": "bluemsx"
+    },
+    {
+      "slug": "msxturbor",
+      "core": "bluemsx"
+    },
+    {
+      "slug": "n64",
+      "core": "mupen64plus_next"
+    },
+    {
+      "slug": "nds",
+      "core": "melonds"
+    },
+    {
+      "slug": "neogeo",
+      "core": "fbneo"
+    },
+    {
+      "slug": "nes",
+      "core": "fceumm"
+    },
+    {
+      "slug": "ngp",
+      "core": "mednafen_ngp"
+    },
+    {
+      "slug": "ngpc",
+      "core": "mednafen_ngp"
+    },
+    {
+      "slug": "pcengine",
+      "core": "mednafen_pce_fast"
+    },
+    {
+      "slug": "pcenginecd",
+      "core": "mednafen_pce_fast"
+    },
+    {
+      "slug": "pcfx",
+      "core": "mednafen_pcfx"
+    },
+    {
+      "slug": "ps2",
+      "core": "pcsx2"
+    },
+    {
+      "slug": "ps3",
+      "core": "rpcs3"
+    },
+    {
+      "slug": "psp",
+      "core": "ppsspp"
+    },
+    {
+      "slug": "psvita",
+      "core": "vita3k"
+    },
+    {
+      "slug": "psx",
+      "core": "mednafen_psx_hw"
+    },
+    {
+      "slug": "saturn",
+      "core": "mednafen_saturn"
+    },
+    {
+      "slug": "sega32x",
+      "core": "genesis_plus_gx"
+    },
+    {
+      "slug": "sg1000",
+      "core": "genesis_plus_gx"
+    },
+    {
+      "slug": "sgb",
+      "core": "snes9x"
+    },
+    {
+      "slug": "sgb-msu1",
+      "core": "snes9x"
+    },
+    {
+      "slug": "snes",
+      "core": "snes9x"
+    },
+    {
+      "slug": "snes-msu1",
+      "core": "snes9x"
+    },
+    {
+      "slug": "supergrafx",
+      "core": "mednafen_supergrafx"
+    },
+    {
+      "slug": "vectrex",
+      "core": "vecx"
+    },
+    {
+      "slug": "virtualboy",
+      "core": "mednafen_vb"
+    },
+    {
+      "slug": "wii",
+      "core": "dolphin"
+    },
+    {
+      "slug": "wswan",
+      "core": "mednafen_wswan"
+    },
+    {
+      "slug": "wswanc",
+      "core": "mednafen_wswan"
+    },
+    {
+      "slug": "x68000",
+      "core": "px68k"
+    },
+    {
+      "slug": "xegs",
+      "core": "atari800"
+    },
+    {
+      "slug": "zxspectrum",
+      "core": "fuse"
+    }
+  ]
+}

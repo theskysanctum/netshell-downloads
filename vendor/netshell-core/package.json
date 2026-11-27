@@ -1,0 +1,25 @@
+{
+  "name": "netshell-core",
+  "version": "1.1.0",
+  "private": true,
+  "description": "NetShell shared core: platform table, RetroArch core map and emulator config helpers",
+  "type": "commonjs",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "data",
+    "src",
+    "VERSION",
+    "README.md",
+    "VENDORING.md",
+    "CREDITS.md",
+    "LICENSE",
+    "LICENSE-UPSTREAM.txt"
+  ],
+  "scripts": {
+    "verify": "node tools/verify-core.mjs",
+    "test": "node tools/selftest.js"
+  }
+}
