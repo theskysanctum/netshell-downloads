@@ -407,7 +407,7 @@ function createWindow({ show = true } = {}) {
     minWidth: 900,
     minHeight: 640,
     show,
-    backgroundColor: '#0a0e14',
+    backgroundColor: '#0a0a0a',
     title: 'NetShell Downloads',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
