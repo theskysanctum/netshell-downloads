@@ -219,9 +219,17 @@ document.getElementById('add').addEventListener('click', async (event) => {
   button.disabled = true
   try {
     state = await api.add({ source: elements.source.value, slug: elements.platform.value })
-    elements.source.value = ''
     render()
-    log('Added to the queue.')
+    // A link that was refused - a Real-Debrid token that does not work, say - still leaves a row, so
+    // the row decides what to report. Saying "added" over a failed job would claim a download that
+    // never started, and the link stays in the box to be tried again.
+    const newest = state.jobs[0]
+    if (newest && newest.status === 'error') {
+      log(newest.error || 'That link could not be added.', 'bad')
+    } else {
+      elements.source.value = ''
+      log('Added to the queue.')
+    }
   } catch (error) {
     log(error.message, 'bad')
   } finally {
