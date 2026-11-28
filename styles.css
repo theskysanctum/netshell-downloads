@@ -286,6 +286,27 @@ button:disabled {
   background: var(--bad);
 }
 
+.job .folder {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.job .folder-label {
+  flex: none;
+  color: var(--muted);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.job .folder select {
+  flex: 1;
+  min-width: 0;
+  max-width: 460px;
+}
+
 .job .routing {
   grid-column: 1 / -1;
   display: flex;

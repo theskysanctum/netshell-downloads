@@ -97,6 +97,9 @@ function saveJobs() {
 }
 
 /** aria2c, from the saved path or the usual places. Missing is a normal state, not an error. */
+// The engine ships with the app: aria2c.exe beside main.js, first in the list below, so a fresh
+// checkout downloads without being asked for a binary. Anywhere else is a fallback for a build that
+// was copied without it, or for a newer aria2 the user picked.
 function findAria2() {
   const saved = currentSettings().aria2Path
   if (typeof saved === 'string' && saved.length > 0 && fs.existsSync(saved)) return saved
@@ -406,6 +409,20 @@ function registerHandlers() {
     job.routedTo = routed ? routed.target : null
     job.routeNote = routed ? `Filed under ${routed.slug}` : (results[0]?.reason ?? 'Nothing to route.')
     job.candidates = routed ? [] : (results[0]?.candidates ?? [])
+    saveJobs()
+    return buildState()
+  })
+
+  /** Moves a queued job's destination, while its files have not been filed yet. */
+  ipcMain.handle('dl:set-folder', (_event, id, folder) => {
+    const job = currentJobs().find((candidate) => candidate.id === id)
+    if (job === undefined) return buildState()
+
+    const chosen = paths.romRoots().find((root) => sameFolder(root, folder))
+    if (chosen === undefined) throw new Error('That is not the games folder or one of its pools.')
+    if (job.routedTo !== null) throw new Error(`${job.name} has already been filed in ${job.folder}.`)
+
+    job.folder = chosen
     saveJobs()
     return buildState()
   })

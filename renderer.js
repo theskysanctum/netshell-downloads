@@ -45,7 +45,12 @@ function formatBytes(bytes) {
   return `${value.toFixed(unit === 0 ? 0 : 1)} ${units[unit]}`
 }
 
-function jobRow(job) {
+// C:/x and C:\x are the same folder, and the job remembers whichever the window handed it.
+function samePath(a, b) {
+  return String(a || '').replace(/\//g, '\\').toLowerCase() === String(b || '').replace(/\//g, '\\').toLowerCase()
+}
+
+function jobRow(job, folders) {
   const item = document.createElement('li')
   item.className = 'job'
 
@@ -95,7 +100,41 @@ function jobRow(job) {
   if (job.status === 'error') fill.classList.add('bad')
   track.append(fill)
 
-  item.append(name, badge, size, actions, track)
+  // Where the download is filed, with the chance to change it while it is still queued. Once the
+  // files are filed the folder is history rather than a setting, so the row only says where they went.
+  const destination = document.createElement('div')
+  destination.className = 'folder'
+
+  const label = document.createElement('span')
+  label.className = 'folder-label'
+  label.textContent = job.routedTo === null ? 'Lands in' : 'Filed in'
+
+  const folder = document.createElement('select')
+  folder.className = 'folder-select'
+  folder.title = job.folder || ''
+  for (const candidate of folders) {
+    const option = document.createElement('option')
+    option.value = candidate.path
+    option.textContent = candidate.primary ? `${candidate.path} (games folder)` : candidate.path
+    option.selected = samePath(candidate.path, job.folder)
+    folder.append(option)
+  }
+  folder.disabled = job.routedTo !== null
+  folder.addEventListener('change', async () => {
+    folder.disabled = true
+    try {
+      state = await api.setFolder(job.id, folder.value)
+      render()
+      log(`${job.name} will be filed in ${folder.value}.`)
+    } catch (error) {
+      log(error.message, 'bad')
+      render()
+    }
+  })
+
+  destination.append(label, folder)
+
+  item.append(name, badge, size, actions, destination, track)
 
   // A finished file whose extension alone does not name a platform: offer the candidates rather
   // than guessing, and file it the moment the user picks one.
@@ -183,7 +222,7 @@ function render() {
     empty.textContent = 'Nothing queued yet.'
     elements.jobs.append(empty)
   }
-  for (const job of jobs) elements.jobs.append(jobRow(job))
+  for (const job of jobs) elements.jobs.append(jobRow(job, folders))
 
   if (aria2.error !== lastEngineNote) {
     if (aria2.error) log(aria2.error, 'bad')

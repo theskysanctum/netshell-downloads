@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('netshellDownloads', {
   setToken: (token) => ipcRenderer.invoke('dl:set-token', token),
   add: (payload) => ipcRenderer.invoke('dl:add', payload),
   route: (id, slug) => ipcRenderer.invoke('dl:route', id, slug),
+  setFolder: (id, folder) => ipcRenderer.invoke('dl:set-folder', id, folder),
   remove: (id) => ipcRenderer.invoke('dl:remove', id),
   onUpdate: (callback) => {
     const listener = (_event, state) => callback(state)
