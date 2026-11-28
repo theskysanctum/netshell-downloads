@@ -22,7 +22,7 @@
       <section class="panel">
         <div class="panel-head">
           <h2>Folders</h2>
-          <p>Finished files are filed into <code>&lt;ROM root&gt;/&lt;slug&gt;</code>, the folders NetShell Setup creates.</p>
+          <p>Finished files are filed into <code>&lt;folder&gt;/&lt;slug&gt;</code> under the folder chosen here, the ones NetShell Config creates.</p>
         </div>
         <div class="row">
           <label>ROM root</label>
@@ -55,6 +55,7 @@
         <div class="row">
           <label for="platform">Platform</label>
           <select id="platform"></select>
+          <select id="folder" aria-label="Where the download lands" title="The games folder or a drive pool"></select>
           <button class="primary" id="add">Add</button>
         </div>
         <form class="row form" id="token-form">

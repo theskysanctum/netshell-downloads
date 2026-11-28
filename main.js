@@ -121,6 +121,23 @@ function jobDirectory(job) {
   return path.join(currentSettings().stagingDir, job.id)
 }
 
+/** Whether two folders are the same one, however the slashes fell (C:/x and C:\\x are one folder). */
+function sameFolder(a, b) {
+  const first = String(a || '').trim()
+  const second = String(b || '').trim()
+  if (first.length === 0 || second.length === 0) return false
+  return path.resolve(first).toLowerCase() === path.resolve(second).toLowerCase()
+}
+
+/**
+ * The games folder or pool a job's finished files are filed into: the one chosen when it was added,
+ * as long as it is still one of the family's folders. A pool removed since then costs the choice,
+ * not the download, so it falls back to the games folder.
+ */
+function destinationRoot(job) {
+  return paths.romRoots().find((root) => sameFolder(root, job.folder)) || currentSettings().romsRoot
+}
+
 async function startAria2() {
   if (aria2State.running) return aria2State
 
@@ -189,6 +206,8 @@ function buildState() {
     settings: currentSettings(),
     coreVersion: core.platforms.coreVersion(),
     aria2: { ...aria2State, binary: findAria2() },
+    // The games folder and every pool, so the window can offer where a download lands.
+    folders: paths.romRoots().map((folder, index) => ({ path: folder, primary: index === 0 })),
     platforms: core.platforms.all().map((platform) => ({ slug: platform.slug, name: platform.name, category: platform.category })),
     jobs: currentJobs(),
   }
@@ -233,7 +252,7 @@ async function poll() {
 
         const results = []
         for (const file of files) {
-          results.push(await queue.routeFile({ filePath: file, romsRoot: currentSettings().romsRoot, slug: job.slug }))
+          results.push(await queue.routeFile({ filePath: file, romsRoot: destinationRoot(job), slug: job.slug }))
         }
 
         const routed = results.find((result) => result.routed)
@@ -303,12 +322,15 @@ function registerHandlers() {
     const source = await queue.toSource(payload.source)
     const id = `job-${Date.now()}-${randomBytes(2).toString('hex')}`
     const slug = typeof payload.slug === 'string' && payload.slug.length > 0 ? payload.slug : null
+    const folder = paths.romRoots().find((root) => sameFolder(root, payload.folder))
     const job = {
       id,
       name: source.name,
       kind: source.kind,
       source: payload.source,
       slug,
+      // Where a finished file lands: the games folder, or one of its drive pools.
+      folder: folder || currentSettings().romsRoot,
       gid: null,
       status: 'adding',
       bytesDone: 0,
@@ -376,7 +398,7 @@ function registerHandlers() {
 
     const results = []
     for (const file of files) {
-      results.push(await queue.routeFile({ filePath: file, romsRoot: currentSettings().romsRoot, slug }))
+      results.push(await queue.routeFile({ filePath: file, romsRoot: destinationRoot(job), slug }))
     }
 
     const routed = results.find((result) => result.routed)

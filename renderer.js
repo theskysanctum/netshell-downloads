@@ -10,6 +10,7 @@ const elements = {
   aria2Path: document.getElementById('aria2-path'),
   source: document.getElementById('source'),
   platform: document.getElementById('platform'),
+  folder: document.getElementById('folder'),
   add: document.getElementById('add'),
   jobs: document.getElementById('jobs'),
   log: document.getElementById('log'),
@@ -18,6 +19,9 @@ const elements = {
 
 let state = null
 let lastEngineNote = null
+// The folder list only changes when the family's folders do, so the select is rebuilt then and kept
+// otherwise — rebuilding it on every progress update would steal the choice being made.
+let folderSignature = ''
 
 function log(message, tone = 'plain') {
   const item = document.createElement('li')
@@ -155,6 +159,21 @@ function render() {
     }
   }
 
+  const folders = state.folders || []
+  const signature = folders.map((folder) => folder.path).join('|')
+  if (signature !== folderSignature) {
+    folderSignature = signature
+    const previous = elements.folder.value
+    elements.folder.replaceChildren()
+    for (const folder of folders) {
+      const option = document.createElement('option')
+      option.value = folder.path
+      option.textContent = folder.primary ? `${folder.path} (games folder)` : folder.path
+      elements.folder.append(option)
+    }
+    if (folders.some((folder) => folder.path === previous)) elements.folder.value = previous
+  }
+
   elements.add.disabled = false
 
   elements.jobs.replaceChildren()
@@ -218,7 +237,11 @@ document.getElementById('add').addEventListener('click', async (event) => {
   const button = event.currentTarget
   button.disabled = true
   try {
-    state = await api.add({ source: elements.source.value, slug: elements.platform.value })
+    state = await api.add({
+      source: elements.source.value,
+      slug: elements.platform.value,
+      folder: elements.folder.value,
+    })
     render()
     // A link that was refused - a Real-Debrid token that does not work, say - still leaves a row, so
     // the row decides what to report. Saying "added" over a failed job would claim a download that
