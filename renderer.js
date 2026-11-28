@@ -15,6 +15,9 @@ const elements = {
   jobs: document.getElementById('jobs'),
   log: document.getElementById('log'),
   token: document.getElementById('token'),
+  concurrency: document.getElementById('concurrency'),
+  pauseAll: document.getElementById('pause-all'),
+  clearFinished: document.getElementById('clear-finished'),
 }
 
 let state = null
@@ -50,7 +53,15 @@ function samePath(a, b) {
   return String(a || '').replace(/\//g, '\\').toLowerCase() === String(b || '').replace(/\//g, '\\').toLowerCase()
 }
 
-function jobRow(job, folders) {
+// A folder's name and what is left in it: pools exist for space, so the number belongs in the list.
+function folderLabel(folder) {
+  const base = folder.primary ? `${folder.path} (games folder)` : folder.path
+  return typeof folder.free === 'number' ? `${base} · ${formatBytes(folder.free)} free` : base
+}
+
+const SPEED_STEPS = [0, 1, 2, 5, 10, 20]
+
+function jobRow(job, folders, index, count) {
   const item = document.createElement('li')
   item.className = 'job'
 
@@ -70,7 +81,10 @@ function jobRow(job, folders) {
 
   const badge = document.createElement('span')
   badge.className = `badge ${job.status}`
-  badge.textContent = job.slug === null ? job.kind : job.slug
+  badge.textContent =
+    Array.isArray(job.platforms) && job.platforms.length > 1
+      ? `${job.platforms.length} platforms`
+      : (job.slug ?? job.kind)
 
   const actions = document.createElement('div')
   actions.className = 'row-actions'
@@ -115,7 +129,7 @@ function jobRow(job, folders) {
   for (const candidate of folders) {
     const option = document.createElement('option')
     option.value = candidate.path
-    option.textContent = candidate.primary ? `${candidate.path} (games folder)` : candidate.path
+    option.textContent = folderLabel(candidate)
     option.selected = samePath(candidate.path, job.folder)
     folder.append(option)
   }
@@ -134,7 +148,60 @@ function jobRow(job, folders) {
 
   destination.append(label, folder)
 
-  item.append(name, badge, size, actions, destination, track)
+  // Pausing, queue order and a cap for this one download, kept together so the row stays one line.
+  const controls = document.createElement('div')
+  controls.className = 'controls'
+
+  if (job.status === 'active' || job.status === 'waiting' || job.status === 'paused') {
+    const hold = document.createElement('button')
+    hold.className = 'ghost'
+    hold.textContent = job.status === 'paused' ? 'Resume' : 'Pause'
+    hold.addEventListener('click', async () => {
+      hold.disabled = true
+      try {
+        state = await api.pause(job.id, job.status !== 'paused')
+        render()
+      } catch (error) {
+        log(error.message, 'bad')
+        hold.disabled = false
+      }
+    })
+    controls.append(hold)
+  }
+
+  for (const [direction, glyph, title] of [['up', '↑', 'Move up the queue'], ['down', '↓', 'Move down the queue']]) {
+    const button = document.createElement('button')
+    button.className = 'ghost'
+    button.textContent = glyph
+    button.title = title
+    button.disabled = direction === 'up' ? index === 0 : index === count - 1
+    button.addEventListener('click', async () => {
+      button.disabled = true
+      state = await api.move(job.id, direction)
+      render()
+    })
+    controls.append(button)
+  }
+
+  const limit = document.createElement('select')
+  limit.className = 'limit'
+  limit.title = 'Speed limit for this download'
+  for (const step of SPEED_STEPS) {
+    const option = document.createElement('option')
+    option.value = String(step * 1024 * 1024)
+    option.textContent = step === 0 ? 'No speed limit' : `${step} MB/s`
+    option.selected = Number(job.speedLimit || 0) === step * 1024 * 1024
+    limit.append(option)
+  }
+  limit.disabled = job.status === 'complete' || job.status === 'error'
+  limit.addEventListener('change', async () => {
+    state = await api.limit(job.id, Number(limit.value))
+    render()
+    log(`${job.name}: ${limit.value === '0' ? 'no speed limit' : `${formatBytes(Number(limit.value))}/s`}.`)
+  })
+  controls.append(limit)
+
+  item.append(name, badge, size, actions, destination, controls, track)
 
   // A finished file whose extension alone does not name a platform: offer the candidates rather
   // than guessing, and file it the moment the user picks one.
@@ -207,10 +274,15 @@ function render() {
     for (const folder of folders) {
       const option = document.createElement('option')
       option.value = folder.path
-      option.textContent = folder.primary ? `${folder.path} (games folder)` : folder.path
+      option.textContent = folderLabel(folder)
       elements.folder.append(option)
     }
-    if (folders.some((folder) => folder.path === previous)) elements.folder.value = previous
+    // Leaving the folder to the numbers rather than the alphabet: the roomiest one gets the file.
+    const most = document.createElement('option')
+    most.value = '__most'
+    most.textContent = 'Most free space'
+    elements.folder.append(most)
+    if (folders.some((folder) => folder.path === previous) || previous === '__most') elements.folder.value = previous
   }
 
   elements.add.disabled = false
@@ -222,7 +294,11 @@ function render() {
     empty.textContent = 'Nothing queued yet.'
     elements.jobs.append(empty)
   }
-  for (const job of jobs) elements.jobs.append(jobRow(job, folders))
+  jobs.forEach((job, index) => elements.jobs.append(jobRow(job, folders, index, jobs.length)))
+
+  if (document.activeElement !== elements.concurrency) elements.concurrency.value = String(settings.maxConcurrent ?? 5)
+  const anyPaused = jobs.some((job) => job.status === 'paused')
+  elements.pauseAll.textContent = anyPaused ? 'Resume all' : 'Pause all'
 
   if (aria2.error !== lastEngineNote) {
     if (aria2.error) log(aria2.error, 'bad')
@@ -303,7 +379,28 @@ document.getElementById('token-form').addEventListener('submit', async (event) =
   event.preventDefault()
   state = await api.setToken(elements.token.value)
   elements.token.value = ''
-  log(state.settings.realDebridToken ? 'Real-Debrid token saved.' : 'Real-Debrid token cleared.')
+  log(state.hasToken ? 'Real-Debrid token saved (encrypted by Windows).' : 'Real-Debrid token cleared.')
+})
+
+document.getElementById('token').placeholder = 'API token (optional)'
+
+document.getElementById('pause-all').addEventListener('click', async () => {
+  const paused = state !== null && state.jobs.some((job) => job.status === 'paused')
+  state = await api.pauseAll(!paused)
+  render()
+  log(paused ? 'Queue resumed.' : 'Queue paused.')
+})
+
+document.getElementById('clear-finished').addEventListener('click', async () => {
+  state = await api.clearFinished()
+  render()
+  log('Finished rows cleared and their staging folders removed.')
+})
+
+elements.concurrency.addEventListener('change', async () => {
+  state = await api.concurrency(elements.concurrency.value)
+  render()
+  log(`aria2 will run ${state.settings.maxConcurrent} downloads at once.`)
 })
 
 refresh(() => api.state())

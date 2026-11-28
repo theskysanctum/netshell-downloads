@@ -39,6 +39,11 @@
           <code id="aria2-path">—</code>
           <button class="ghost" data-pick="aria2">Choose…</button>
         </div>
+        <div class="row">
+          <label for="concurrency">At once</label>
+          <input id="concurrency" class="number" type="number" min="1" max="20" step="1" aria-label="How many downloads run at the same time" />
+          <span class="hint">downloads at the same time</span>
+        </div>
         <p class="hint" id="engine-line">Engine: checking…</p>
       </section>
 
@@ -69,6 +74,10 @@
         <div class="panel-head">
           <h2>Queue</h2>
           <p>aria2 does the transferring; this list is its state, polled from the RPC.</p>
+          <div class="head-actions">
+            <button class="ghost" id="pause-all" type="button">Pause all</button>
+            <button class="ghost" id="clear-finished" type="button">Clear finished</button>
+          </div>
         </div>
         <ul class="jobs" id="jobs"></ul>
       </section>

@@ -11,10 +11,11 @@
 // unresolve-d through Real-Debrid first when a token is saved. Routing uses the vendored core's
 // platform table, so a finished .chd lands in <ROM root>/psx and nothing needs to know where.
 
-const { app, BrowserWindow, dialog, ipcMain } = require('electron')
+const { app, BrowserWindow, dialog, ipcMain, Notification, safeStorage } = require('electron')
 const { spawn } = require('node:child_process')
 const { randomBytes } = require('node:crypto')
 const fs = require('node:fs')
+const fsp = require('node:fs/promises')
 const os = require('node:os')
 const path = require('node:path')
 
@@ -26,6 +27,12 @@ const SMOKE = process.argv.includes('--smoke')
 const ROOT = path.join(os.homedir(), 'NetShell')
 const POLL_MS = 1500
 const ARIA2_START_TIMEOUT_MS = 6000
+// How often free space per folder is looked at again (pools fill slowly), and how long a retry waits.
+const SPACES_MS = 15000
+const RETRY_WAIT_MS = 5000
+const MAX_ATTEMPTS = 3
+// The choice that is worked out when a download is added rather than picked: the roomiest folder.
+const MOST_FREE = '__most'
 
 app.setName('NetShell Downloads')
 
@@ -50,6 +57,9 @@ function defaultSettings() {
     stagingDir: path.join(ROOT, 'Downloads'),
     aria2Path: '',
     rpcPort: 6800,
+    // aria2's own queue depth, and whether a finished file is worth a toast.
+    maxConcurrent: 5,
+    notify: true,
     realDebridToken: '',
   }
 }
@@ -75,6 +85,52 @@ function saveSettings(patch = {}) {
   fs.mkdirSync(path.dirname(settingsFile()), { recursive: true })
   fs.writeFileSync(settingsFile(), `${JSON.stringify(settings, null, 2)}\n`)
   return currentSettings()
+}
+
+function tokenFile() {
+  return path.join(app.getPath('userData'), 'secret.bin')
+}
+
+// Read once: the settings pane only needs to know whether a token is saved, not the token itself.
+let tokenCache = null
+
+/** The Real-Debrid token, encrypted by Windows rather than written into the settings file. */
+function tokenValue() {
+  if (tokenCache !== null) return tokenCache
+  try {
+    tokenCache = safeStorage.decryptString(fs.readFileSync(tokenFile()))
+  } catch {
+    tokenCache = ''
+  }
+  return tokenCache
+}
+
+function writeToken(token) {
+  const value = String(token ?? '').trim()
+  tokenCache = value
+  try {
+    if (value.length === 0) {
+      fs.rmSync(tokenFile(), { force: true })
+      return
+    }
+    fs.mkdirSync(path.dirname(tokenFile()), { recursive: true })
+    fs.writeFileSync(tokenFile(), safeStorage.encryptString(value))
+  } catch (error) {
+    throw new Error(`The token could not be saved: ${error.message}`)
+  }
+}
+
+/** Older builds kept the token in downloads.json; move it into the encrypted file once. */
+function migrateToken() {
+  const stored = currentSettings().realDebridToken
+  if (typeof stored !== 'string' || stored.length === 0) return
+  try {
+    if (!safeStorage.isEncryptionAvailable()) return
+    writeToken(stored)
+    saveSettings({ realDebridToken: '' })
+  } catch {
+    // Leave it where it is and try again next launch.
+  }
 }
 
 function currentJobs() {
@@ -150,7 +206,7 @@ async function startAria2() {
     return aria2State
   }
 
-  const { rpcPort, stagingDir } = currentSettings()
+  const { rpcPort, stagingDir, maxConcurrent } = currentSettings()
   const secret = randomBytes(12).toString('hex')
   fs.mkdirSync(stagingDir, { recursive: true })
 
@@ -162,6 +218,7 @@ async function startAria2() {
     '--continue=true',
     '--seed-time=0',
     '--bt-save-metadata=false',
+    `--max-concurrent-downloads=${Math.min(20, Math.max(1, Number(maxConcurrent) || 5))}`,
     `--dir=${stagingDir}`,
   ], { stdio: 'ignore', windowsHide: true })
 
@@ -177,6 +234,8 @@ async function startAria2() {
     try {
       const version = await aria2Client.version()
       aria2State = { running: true, error: null, version: version.version }
+      // The queue only moves while something polls it, however the engine came up.
+      if (pollTimer === null) pollTimer = setInterval(() => { poll().catch(() => {}) }, POLL_MS)
       return aria2State
     } catch {
       await new Promise((resolve) => setTimeout(resolve, 250))
@@ -204,13 +263,213 @@ function publish() {
   if (mainWindow !== null && !mainWindow.isDestroyed()) mainWindow.webContents.send('dl:update', buildState())
 }
 
+// aria2's error numbers in words, so a failed row says what went wrong instead of repeating a code.
+const ERRORS = {
+  1: 'an unknown error',
+  2: 'the server did not answer in time',
+  3: 'the file was not found',
+  4: 'the server kept losing the file',
+  5: 'the transfer was too slow, so aria2 dropped it',
+  6: 'the network connection dropped',
+  7: 'the server is refusing too many requests',
+  8: 'the server sent a response aria2 could not read',
+  9: 'there was not enough disk space',
+  10: 'the control file aria2 keeps is damaged',
+  11: 'the file is already there',
+  13: 'the file is already there',
+  16: 'the torrent file could not be read',
+  19: 'the name is already used by another torrent',
+  22: 'the server refused the request',
+  23: 'the server sent a malformed response',
+  24: 'the server wants a login',
+  29: 'aria2 could not reach the network',
+}
+
+// Errors worth trying again: timeouts, dropped connections, a server that was busy.
+const RETRY_CODES = new Set([2, 5, 6, 7, 8, 22, 23, 29])
+
+function plainError(code, message) {
+  const text = ERRORS[code]
+  if (text !== undefined) return `${text.charAt(0).toUpperCase()}${text.slice(1)} (aria2 ${code}).`
+  return message ? `${message} (aria2 ${code || '?'})` : 'aria2 reported an error.'
+}
+
+function formatBytes(bytes) {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B'
+  const units = ['B', 'KB', 'MB', 'GB', 'TB']
+  let value = bytes
+  let unit = 0
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024
+    unit += 1
+  }
+  return `${value.toFixed(unit === 0 ? 0 : 1)} ${units[unit]}`
+}
+
+// Free space per folder, looked up on a timer: pools exist for space, so the number belongs in the
+// picker rather than in a separate dialog.
+let spaces = new Map()
+let lastSpacesAt = 0
+
+async function refreshSpaces() {
+  const next = new Map()
+  for (const root of paths.romRoots()) {
+    try {
+      const stat = await fsp.statfs(root)
+      next.set(root, Number(stat.bavail) * Number(stat.bsize))
+    } catch {
+      next.set(root, null)
+    }
+  }
+  spaces = next
+}
+
+/** The folder with the most room left, for the "most free space" choice. */
+function mostFreeRoot() {
+  let best = null
+  for (const root of paths.romRoots()) {
+    const free = spaces.get(root)
+    if (typeof free !== 'number') continue
+    if (best === null || free > best.free) best = { root, free }
+  }
+  return best === null ? currentSettings().romsRoot : best.root
+}
+
+/**
+ * Deletes a job's staging folder. aria2 holds the files of a finished download open until it is told
+ * to forget the result, so it is told first, and a folder it still claims is left for the next try
+ * rather than failing the whole clear.
+ */
+async function discardStaging(job) {
+  if (job.gid !== null && aria2Client !== null && aria2State.running) {
+    try {
+      await aria2Client.removeDownloadResult(job.gid)
+    } catch {
+      // Already forgotten by aria2.
+    }
+  }
+  try {
+    fs.rmSync(jobDirectory(job), { recursive: true, force: true })
+  } catch {
+    // Windows can still hold a handle for a moment; the row is gone and the folder can be cleared later.
+  }
+}
+
+function sizeOf(file) {
+  try {
+    return fs.statSync(file).size
+  } catch {
+    return 0
+  }
+}
+
+function announce(job) {
+  if (currentSettings().notify === false) return
+  if (typeof Notification !== 'function' || !Notification.isSupported()) return
+  try {
+    new Notification({ title: job.slug ? `${job.name} → ${job.slug}` : job.name, body: job.routeNote || 'Finished.' }).show()
+  } catch {
+    // A toast is never worth failing a download over.
+  }
+}
+
+/**
+ * Files a finished job: an archive is unpacked first, then every ROM inside is placed under its own
+ * platform folder, so a torrent of two platforms is not forced into one. A file already there with
+ * the same name and size is left alone, and a folder without room is left untouched rather than
+ * half filled.
+ */
+async function fileJob(job, slug = job.slug) {
+  const root = destinationRoot(job)
+  const files = Array.isArray(job.files) ? job.files : []
+  const unpacked = []
+  const problems = []
+
+  for (const file of files) {
+    if (!queue.isArchive(file)) {
+      unpacked.push(file)
+      continue
+    }
+    try {
+      unpacked.push(...(await queue.expandArchive(file, path.join(jobDirectory(job), 'unpacked'))))
+    } catch (error) {
+      problems.push(`Could not unpack ${path.basename(file)}: ${error.message}`)
+    }
+  }
+
+  if (unpacked.length === 0) {
+    job.routedTo = null
+    job.routeNote = problems[0] ?? 'Nothing arrived to file.'
+    job.candidates = []
+    return
+  }
+
+  const needed = unpacked.reduce((sum, file) => sum + sizeOf(file), 0)
+  const free = spaces.get(root)
+  if (typeof free === 'number' && needed > free) {
+    job.routedTo = null
+    job.routeNote = `Not enough room in ${root}: ${formatBytes(needed)} to file, ${formatBytes(free)} free. The files are still in staging.`
+    job.candidates = []
+    return
+  }
+
+  const results = []
+  for (const file of unpacked) {
+    results.push(await queue.routeFile({ filePath: file, romsRoot: root, slug }))
+  }
+
+  const landed = results.filter((result) => result.routed)
+  const slugs = [...new Set(landed.map((result) => result.slug).filter(Boolean))]
+  const duplicates = landed.filter((result) => result.duplicate)
+  const renamed = landed.filter((result) => result.renamed)
+
+  job.files = unpacked
+  job.platforms = slugs
+  if (slugs.length === 1) job.slug = slugs[0]
+  job.routedTo = landed.length > 0 ? landed[0].target : null
+  job.candidates = landed.length === 0 ? (results[0]?.candidates ?? []) : []
+
+  if (landed.length === 0) {
+    job.routeNote = problems[0] ?? results[0]?.reason ?? 'Nothing to route.'
+    return
+  }
+
+  const parts = [
+    slugs.length === 1
+      ? `${landed.length > 1 ? `${landed.length} files filed` : 'Filed'} under ${slugs[0]}`
+      : `Filed ${landed.length} files under ${slugs.join(', ')}`,
+  ]
+  if (duplicates.length > 0) parts.push(`${duplicates.length} already there`)
+  if (renamed.length > 0) parts.push(`${renamed.length} renamed to avoid a clash`)
+  if (problems.length > 0) parts.push(problems[0])
+  job.routeNote = parts.join(' · ')
+}
+
+/** Puts a failed job back into aria2 once its wait is over. */
+async function retryJob(job) {
+  job.retryAt = null
+  try {
+    job.gid = await aria2Client.addUri(job.uri ?? job.source, { dir: jobDirectory(job) })
+    job.status = 'active'
+    job.bytesDone = 0
+    job.error = null
+  } catch (error) {
+    job.status = 'error'
+    job.error = `${error.message} Gave up after ${job.attempts} tries.`
+    job.retryAt = null
+  }
+}
+
 function buildState() {
+  const { realDebridToken, ...own } = currentSettings()
   return {
-    settings: currentSettings(),
+    settings: own,
+    hasToken: tokenValue().length > 0,
     coreVersion: core.platforms.coreVersion(),
     aria2: { ...aria2State, binary: findAria2() },
-    // The games folder and every pool, so the window can offer where a download lands.
-    folders: paths.romRoots().map((folder, index) => ({ path: folder, primary: index === 0 })),
+    // The games folder and every pool, so the window can offer where a download lands, with the room
+    // each has left.
+    folders: paths.romRoots().map((folder, index) => ({ path: folder, primary: index === 0, free: spaces.get(folder) ?? null })),
     platforms: core.platforms.all().map((platform) => ({ slug: platform.slug, name: platform.name, category: platform.category })),
     jobs: currentJobs(),
   }
@@ -221,10 +480,13 @@ async function poll() {
   if (aria2Client === null || !aria2State.running) return
 
   try {
-    const keys = ['gid', 'status', 'totalLength', 'completedLength', 'downloadSpeed', 'errorMessage', 'files']
+    const keys = ['gid', 'status', 'totalLength', 'completedLength', 'downloadSpeed', 'errorMessage', 'errorCode', 'files']
     const active = await aria2Client.tellActive(keys)
-    const stopped = await aria2Client.tellStopped(0, 50, keys)
-    const byGid = new Map([...active, ...stopped].map((status) => [status.gid, status]))
+    // A paused or queued download falls out of tellActive, so without this a pause would leave the
+    // row claiming it is still running.
+    const waiting = await aria2Client.tellWaiting(0, 100, keys)
+    const stopped = await aria2Client.tellStopped(0, 100, keys)
+    const byGid = new Map([...active, ...waiting, ...stopped].map((status) => [status.gid, status]))
 
     let changed = false
 
@@ -244,29 +506,42 @@ async function poll() {
         changed = true
       }
 
-      if (nextStatus === 'error' && job.error !== (status.errorMessage || 'aria2 reported an error')) {
-        job.error = status.errorMessage || 'aria2 reported an error'
-        changed = true
+      if (nextStatus === 'error') {
+        const code = Number(status.errorCode || 0)
+        const described = plainError(code, status.errorMessage)
+        if (job.error !== described) {
+          job.error = described
+          job.attempts = Number(job.attempts || 0) + 1
+          // A dropped connection or a busy server is worth another go; a missing file is not.
+          job.retryAt = RETRY_CODES.has(code) && job.attempts < MAX_ATTEMPTS
+            ? new Date(Date.now() + RETRY_WAIT_MS * job.attempts).toISOString()
+            : null
+          changed = true
+        }
       }
 
       if (nextStatus === 'complete' && job.routedTo === null) {
-        const files = (status.files || []).map((file) => file.path).filter((file) => typeof file === 'string' && file.length > 0)
-        job.files = files
-
-        const results = []
-        for (const file of files) {
-          results.push(await queue.routeFile({ filePath: file, romsRoot: destinationRoot(job), slug: job.slug }))
-        }
-
-        const routed = results.find((result) => result.routed)
-        // The platform the file actually landed in, so the row's badge names it rather than the source.
-        if (routed) job.slug = routed.slug
-        job.routedTo = routed ? routed.target : null
-        job.routeNote = routed ? `Filed under ${routed.slug}` : (results[0]?.reason ?? 'Nothing to route.')
-        // What the window can offer when the extension alone does not decide the platform.
-        job.candidates = routed ? [] : (results[0]?.candidates ?? [])
+        job.files = (status.files || [])
+          .map((file) => file.path)
+          .filter((file) => typeof file === 'string' && file.length > 0)
+        await fileJob(job)
+        if (job.routedTo !== null) announce(job)
         changed = true
       }
+    }
+
+    // A retry that has waited its turn goes back into aria2 with the same link and destination.
+    for (const job of currentJobs()) {
+      if (job.status !== 'error' || typeof job.retryAt !== 'string') continue
+      if (Date.now() < Date.parse(job.retryAt)) continue
+      await retryJob(job)
+      changed = true
+    }
+
+    if (Date.now() - lastSpacesAt > SPACES_MS) {
+      lastSpacesAt = Date.now()
+      await refreshSpaces()
+      changed = true
     }
 
     if (changed) {
@@ -317,17 +592,25 @@ function registerHandlers() {
   })
 
   ipcMain.handle('dl:set-token', (_event, token) => {
-    saveSettings({ realDebridToken: String(token ?? '').trim() })
+    writeToken(token)
     return buildState()
   })
 
   ipcMain.handle('dl:add', async (_event, payload = {}) => {
-    if (!aria2State.running || aria2Client === null) throw new Error('Start the aria2 engine first.')
+    // Starting the engine is this app's job, not a step to remember: Add works from a cold start.
+    if (!aria2State.running || aria2Client === null) await startAria2()
+    if (!aria2State.running || aria2Client === null) {
+      throw new Error(aria2State.error ?? 'The aria2 engine is not running.')
+    }
+
+    // A download added before the folder list has been measured still lands somewhere sensible.
+    if (payload.folder === MOST_FREE && spaces.size === 0) await refreshSpaces()
 
     const source = await queue.toSource(payload.source)
     const id = `job-${Date.now()}-${randomBytes(2).toString('hex')}`
     const slug = typeof payload.slug === 'string' && payload.slug.length > 0 ? payload.slug : null
-    const folder = paths.romRoots().find((root) => sameFolder(root, payload.folder))
+    const wanted = payload.folder === MOST_FREE ? mostFreeRoot() : payload.folder
+    const folder = paths.romRoots().find((root) => sameFolder(root, wanted))
     const job = {
       id,
       name: source.name,
@@ -344,19 +627,27 @@ function registerHandlers() {
       error: null,
       routedTo: null,
       routeNote: null,
+      // The link aria2 was given, kept so a retry asks for the same file without Real-Debrid again.
+      uri: source.uri ?? null,
+      attempts: 0,
+      retryAt: null,
+      speedLimit: 0,
+      paused: false,
+      platforms: [],
       addedAt: new Date().toISOString(),
     }
 
     currentJobs().unshift(job)
     saveJobs()
 
-    const token = currentSettings().realDebridToken
+    const token = tokenValue()
     let uri = source.uri
 
     if (source.kind === 'http' && typeof token === 'string' && token.length > 0) {
       try {
         const resolved = await queue.unrestrictLink(uri, token)
         uri = resolved.url
+        job.uri = uri
         if (resolved.fileName) job.name = resolved.fileName
         if (resolved.size) job.bytesTotal = resolved.size
       } catch (error) {
@@ -401,16 +692,9 @@ function registerHandlers() {
     const files = Array.isArray(job.files) && job.files.length > 0 ? job.files : []
     if (files.length === 0) throw new Error('That job has no finished files to file.')
 
-    const results = []
-    for (const file of files) {
-      results.push(await queue.routeFile({ filePath: file, romsRoot: destinationRoot(job), slug }))
-    }
-
-    const routed = results.find((result) => result.routed)
-    job.slug = slug
-    job.routedTo = routed ? routed.target : null
-    job.routeNote = routed ? `Filed under ${routed.slug}` : (results[0]?.reason ?? 'Nothing to route.')
-    job.candidates = routed ? [] : (results[0]?.candidates ?? [])
+    // The platform the user picked wins for every file, archives included.
+    await fileJob(job, slug)
+    if (job.routedTo !== null) announce(job)
     saveJobs()
     return buildState()
   })
@@ -429,6 +713,111 @@ function registerHandlers() {
     return buildState()
   })
 
+  /** Holds a job or lets it run again, through aria2's own pause so the transfer resumes in place. */
+  ipcMain.handle('dl:pause', async (_event, id, paused) => {
+    const job = currentJobs().find((candidate) => candidate.id === id)
+    if (job === undefined || job.gid === null || aria2Client === null) return buildState()
+
+    try {
+      if (paused) await aria2Client.pause(job.gid)
+      else await aria2Client.unpause(job.gid)
+      // Show the answer at once rather than a poll later; the next poll confirms it with aria2.
+      job.paused = Boolean(paused)
+      job.status = paused ? 'paused' : 'active'
+      saveJobs()
+      publish()
+    } catch (error) {
+      throw new Error(error.message)
+    }
+
+    return buildState()
+  })
+
+  ipcMain.handle('dl:pause-all', async (_event, paused) => {
+    if (aria2Client === null || !aria2State.running) return buildState()
+    try {
+      if (paused) await aria2Client.pauseAll()
+      else await aria2Client.unpauseAll()
+    } catch {
+      // Nothing running is the same as nothing to pause.
+    }
+    return buildState()
+  })
+
+  /** Moves a job up or down the queue, and aria2's own queue with it, so the order means something. */
+  ipcMain.handle('dl:move', async (_event, id, direction) => {
+    const list = currentJobs()
+    const index = list.findIndex((candidate) => candidate.id === id)
+    if (index === -1) return buildState()
+
+    const target = direction === 'up' ? index - 1 : index + 1
+    if (target < 0 || target >= list.length) return buildState()
+
+    const [job] = list.splice(index, 1)
+    list.splice(target, 0, job)
+    saveJobs()
+
+    if (job.gid !== null && aria2Client !== null && aria2State.running) {
+      try {
+        await aria2Client.changePosition(job.gid, target, 'POS_SET')
+      } catch {
+        // A job aria2 has already finished has no queue position left to move.
+      }
+    }
+
+    return buildState()
+  })
+
+  /** A cap for one download, in bytes per second; 0 is no cap. */
+  ipcMain.handle('dl:limit', async (_event, id, bytes) => {
+    const job = currentJobs().find((candidate) => candidate.id === id)
+    if (job === undefined) return buildState()
+
+    job.speedLimit = Math.max(0, Math.round(Number(bytes) || 0))
+    saveJobs()
+
+    if (job.gid !== null && aria2Client !== null && aria2State.running) {
+      try {
+        await aria2Client.changeOption(job.gid, { 'max-download-limit': String(job.speedLimit) })
+      } catch {
+        // Takes effect for the next job when aria2 has already finished this one.
+      }
+    }
+
+    return buildState()
+  })
+
+  /** How many downloads aria2 runs at once; applies live, not only at the next start. */
+  ipcMain.handle('dl:concurrency', async (_event, value) => {
+    const limit = Math.min(20, Math.max(1, Math.round(Number(value) || 5)))
+    saveSettings({ maxConcurrent: limit })
+
+    if (aria2Client !== null && aria2State.running) {
+      try {
+        await aria2Client.changeGlobalOption({ 'max-concurrent-downloads': String(limit) })
+      } catch {
+        // The next start uses the saved number.
+      }
+    }
+
+    return buildState()
+  })
+
+  /** Forgets the finished and failed rows, and the staging folders they left behind. */
+  ipcMain.handle('dl:clear-finished', async () => {
+    const keep = []
+    for (const job of currentJobs()) {
+      if (job.status === 'complete' || job.status === 'error') {
+        await discardStaging(job)
+      } else {
+        keep.push(job)
+      }
+    }
+    jobs = keep
+    saveJobs()
+    return buildState()
+  })
+
   ipcMain.handle('dl:remove', async (_event, id) => {
     const job = currentJobs().find((candidate) => candidate.id === id)
     if (job === undefined) return buildState()
@@ -443,6 +832,7 @@ function registerHandlers() {
 
     jobs = currentJobs().filter((candidate) => candidate.id !== id)
     saveJobs()
+    await discardStaging(job)
     return buildState()
   })
 }
@@ -536,6 +926,8 @@ app.whenReady().then(() => {
     return
   }
 
+  migrateToken()
+  refreshSpaces()
   createWindow()
   startAria2()
     .then(() => {

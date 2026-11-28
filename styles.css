@@ -307,6 +307,40 @@ button:disabled {
   max-width: 460px;
 }
 
+.job .controls {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.job .controls button {
+  padding: 5px 10px;
+  font-size: 12px;
+}
+
+.job .controls select {
+  margin-left: auto;
+  max-width: 170px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.head-actions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.row .number {
+  max-width: 90px;
+  justify-self: start;
+}
+
+.row .hint {
+  margin: 0;
+}
+
 .job .routing {
   grid-column: 1 / -1;
   display: flex;

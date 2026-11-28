@@ -7,6 +7,7 @@
 // ROMs into <ROM root>/<slug> using the core's platform table. Real-Debrid is optional: a hoster
 // link is unrestrict-ed to a direct URL first, and the resolved URL is what aria2 is given.
 
+const { spawn } = require('node:child_process')
 const fs = require('node:fs')
 const fsp = require('node:fs/promises')
 const path = require('node:path')
@@ -35,9 +36,12 @@ class Aria2Client {
       body: JSON.stringify(body),
     })
 
-    if (!response.ok) throw new Error(`aria2 RPC answered HTTP ${response.status}`)
-    const payload = await response.json()
+    // aria2 answers a JSON-RPC error with HTTP 400, so the body has to be read before the status is
+    // judged: "GID ... is not found" is a far better message than "HTTP 400".
+    const payload = await response.json().catch(() => null)
+    if (payload === null) throw new Error(`aria2 RPC answered HTTP ${response.status}`)
     if (payload.error) throw new Error(`aria2: ${payload.error.message} (${payload.error.code})`)
+    if (!response.ok) throw new Error(`aria2 RPC answered HTTP ${response.status}`)
     return payload.result
   }
 
@@ -57,12 +61,51 @@ class Aria2Client {
     return keys === null ? this.call('aria2.tellActive') : this.call('aria2.tellActive', [keys])
   }
 
+  /** Queued and paused downloads live here, not in tellActive or tellStopped. */
+  tellWaiting(offset = 0, total = 100, keys = null) {
+    return keys === null ? this.call('aria2.tellWaiting', [offset, total]) : this.call('aria2.tellWaiting', [offset, total, keys])
+  }
+
   tellStopped(offset = 0, total = 100, keys = null) {
     return keys === null ? this.call('aria2.tellStopped', [offset, total]) : this.call('aria2.tellStopped', [offset, total, keys])
   }
 
   remove(gid) {
     return this.call('aria2.forceRemove', [gid])
+  }
+
+  /** Lets aria2 forget a finished download, which also lets go of the files it kept open. */
+  removeDownloadResult(gid) {
+    return this.call('aria2.removeDownloadResult', [gid])
+  }
+
+  pause(gid) {
+    return this.call('aria2.pause', [gid])
+  }
+
+  unpause(gid) {
+    return this.call('aria2.unpause', [gid])
+  }
+
+  pauseAll() {
+    return this.call('aria2.pauseAll')
+  }
+
+  unpauseAll() {
+    return this.call('aria2.unpauseAll')
+  }
+
+  changeOption(gid, options) {
+    return this.call('aria2.changeOption', [gid, options])
+  }
+
+  changeGlobalOption(options) {
+    return this.call('aria2.changeGlobalOption', [options])
+  }
+
+  /** Moves a download within aria2's own queue, so "up" means sooner rather than only higher. */
+  changePosition(gid, position, how = 'POS_SET') {
+    return this.call('aria2.changePosition', [gid, position, how])
   }
 
   version() {
@@ -158,6 +201,17 @@ function destinationFor(fileName, romsRoot, slug = null) {
   return { slug: null, folder: null, candidates }
 }
 
+/** An unused name in a folder: a second copy becomes "Game (2).gba" rather than replacing the first. */
+async function unusedName(folder, name) {
+  const extension = path.extname(name)
+  const stem = name.slice(0, name.length - extension.length)
+  for (let copy = 2; copy < 100; copy += 1) {
+    const candidate = path.join(folder, `${stem} (${copy})${extension}`)
+    if (!fs.existsSync(candidate)) return candidate
+  }
+  return path.join(folder, `${stem} (${Date.now()})${extension}`)
+}
+
 /** Moves a finished file into its platform folder. Returns what happened, never throws on "no". */
 async function routeFile({ filePath, romsRoot, slug = null }) {
   const name = path.basename(filePath)
@@ -176,14 +230,66 @@ async function routeFile({ filePath, romsRoot, slug = null }) {
   }
 
   await fsp.mkdir(destination.folder, { recursive: true })
-  const target = path.join(destination.folder, name)
-  await fsp.rename(filePath, target)
 
-  return { routed: true, slug: destination.slug, target, candidates: destination.candidates }
+  // The same file already there is not copied over again; a different file under the same name keeps
+  // both, because a pool makes two copies of a game possible in a way a single folder did not.
+  const wanted = path.join(destination.folder, name)
+  if (fs.existsSync(wanted)) {
+    const [mine, theirs] = await Promise.all([fsp.stat(filePath), fsp.stat(wanted)])
+    if (mine.size === theirs.size) {
+      await fsp.rm(filePath, { force: true })
+      return { routed: true, slug: destination.slug, target: wanted, duplicate: true, candidates: destination.candidates }
+    }
+    const renamed = await unusedName(destination.folder, name)
+    await fsp.rename(filePath, renamed)
+    return { routed: true, slug: destination.slug, target: renamed, renamed: true, candidates: destination.candidates }
+  }
+
+  await fsp.rename(filePath, wanted)
+  return { routed: true, slug: destination.slug, target: wanted, candidates: destination.candidates }
+}
+
+/** Archives a job may hand over: unpacked into staging, then each ROM inside is filed on its own. */
+const ARCHIVES = new Set(['.zip'])
+
+function isArchive(filePath) {
+  return ARCHIVES.has(path.extname(String(filePath || '')).toLowerCase())
+}
+
+async function walk(dir) {
+  const found = []
+  for (const entry of await fsp.readdir(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) found.push(...(await walk(full)))
+    else found.push(full)
+  }
+  return found
+}
+
+/**
+ * A .zip of ROMs becomes the ROMs themselves, using Windows' own Expand-Archive so no archiver has to
+ * be bundled. Files that are not ROMs come back too; routing leaves them in staging with a note.
+ */
+async function expandArchive(filePath, into) {
+  const quote = (value) => `'${String(value).replace(/'/g, "''")}'`
+  await fsp.mkdir(into, { recursive: true })
+  await new Promise((resolve, reject) => {
+    const child = spawn(
+      'powershell.exe',
+      ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', `Expand-Archive -LiteralPath ${quote(filePath)} -DestinationPath ${quote(into)} -Force`],
+      { stdio: 'ignore', windowsHide: true },
+    )
+    child.on('error', reject)
+    child.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`Expand-Archive stopped with code ${code}`))))
+  })
+  return walk(into)
 }
 
 module.exports = {
   REALDEBRID_API,
+  ARCHIVES,
+  isArchive,
+  expandArchive,
   UNSUPPORTED_HOSTER,
   UnrestrictError,
   Aria2Client,
