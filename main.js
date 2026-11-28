@@ -259,6 +259,8 @@ async function poll() {
         }
 
         const routed = results.find((result) => result.routed)
+        // The platform the file actually landed in, so the row's badge names it rather than the source.
+        if (routed) job.slug = routed.slug
         job.routedTo = routed ? routed.target : null
         job.routeNote = routed ? `Filed under ${routed.slug}` : (results[0]?.reason ?? 'Nothing to route.')
         // What the window can offer when the extension alone does not decide the platform.
