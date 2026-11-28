@@ -506,3 +506,19 @@ app.on('before-quit', stopAria2)
 app.on('window-all-closed', () => {
   app.quit()
 })
+
+// The accent NetShell's Settings → Theme holds. These programs are built and shipped on their own,
+// so they read the shell's settings file rather than sharing a module with it: no coupling, and the
+// window still opens in the right colour when it is started on its own.
+function shellAccent() {
+  try {
+    const file = path.join(app.getPath('appData'), 'netshell', 'settings.json')
+    const prefs = JSON.parse(fs.readFileSync(file, 'utf8'))
+    const accent = String(prefs.accent || '')
+    return /^#[0-9a-f]{6}$/i.test(accent) ? accent.toLowerCase() : '#f2f2f2'
+  } catch {
+    return '#f2f2f2'
+  }
+}
+
+ipcMain.handle('theme:accent', () => shellAccent())

@@ -6,6 +6,7 @@
 const { contextBridge, ipcRenderer } = require('electron')
 
 contextBridge.exposeInMainWorld('netshellDownloads', {
+  accent: () => ipcRenderer.invoke('theme:accent'),
   state: () => ipcRenderer.invoke('dl:state'),
   start: () => ipcRenderer.invoke('dl:start'),
   pick: (kind) => ipcRenderer.invoke('dl:pick', kind),

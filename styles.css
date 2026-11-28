@@ -8,18 +8,29 @@
 }
 
 :root {
-  /* NetShell's chrome, the same tokens the launcher draws with: black, one light accent, and
-     everything else a step of grey. Selection is the accent; nothing else is coloured. */
-  --bg: #0a0a0a;
-  --panel: rgba(0, 0, 0, 0.35);
-  --panel-edge: rgba(255, 255, 255, 0.1);
-  --text: #f4f4f4;
-  --muted: #9b9b9b;
+  /* NetShell's chrome, the same tokens the launcher draws with: near-black surfaces, one accent,
+     and a grey step between them. Selection is the accent; nothing else is coloured. The accent is
+     expanded into the family's six shades so a primary button can be a gradient of the choice. */
+  --bg: #06070a;
+  --panel: rgba(255, 255, 255, 0.028);
+  --panel-edge: rgba(255, 255, 255, 0.09);
+  --text: #f2f4f8;
+  --muted: #98a0ad;
   --accent: #f2f2f2;
   --accent-ink: #0a0a0a;
+  --shade-100: #fdfdfd;
+  --shade-200: #f8f8f8;
+  --shade-300: #f4f4f4;
+  --shade-400: #f2f2f2;
+  --shade-500: #a9a9a9;
+  --shade-600: #6d6d6d;
   --good: #8fe0bd;
   --bad: #ff9d9d;
+  --radius: 13px;
+  --radius-sm: 9px;
+  --elev: 0 16px 34px -22px rgba(0, 0, 0, 0.9);
 }
+
 
 * {
   box-sizing: border-box;
@@ -323,4 +334,284 @@ button:disabled {
 
 .log .bad {
   color: var(--bad);
+}
+/* -----------------------------------------------------------------------------------------------
+   NetShell family layer. These four programs are built and shipped on their own, so each keeps its
+   own copy of this block rather than importing the shell's — the same way they already keep their
+   own copy of the tokens above. It draws them in the launcher's language: near-black surfaces, a
+   hairline instead of a heavy border, one accent in six shades, and white icons on grey text.
+   ----------------------------------------------------------------------------------------------- */
+
+body {
+  background:
+    radial-gradient(760px 380px at 12% -12%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 68%),
+    var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+.bar {
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--panel-edge);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent);
+}
+
+.mark {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 11px;
+  background: linear-gradient(150deg, var(--shade-300), var(--shade-600));
+  color: var(--accent-ink);
+  font-size: 18px;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 8px 20px -14px rgba(0, 0, 0, 0.9);
+}
+
+h1 {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+h2 {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #e9ecf2;
+}
+
+.sub {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+}
+
+main {
+  padding: 20px 24px 34px;
+  gap: 16px;
+}
+
+.panel {
+  padding: 17px 19px 19px;
+  border: 1px solid var(--panel-edge);
+  border-radius: var(--radius);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), rgba(255, 255, 255, 0.008));
+  box-shadow: var(--elev);
+}
+
+.panel-head p {
+  margin: 6px 0 15px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.row {
+  gap: 12px;
+  padding: 7px 0;
+}
+
+.row label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+}
+
+code {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+  color: #dfe6f2;
+  font-size: 12px;
+}
+
+input,
+select {
+  padding: 9px 11px;
+  border: 1px solid var(--panel-edge);
+  border-radius: var(--radius-sm);
+  background: #0c0d11;
+  font-size: 12.5px;
+  transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
+}
+
+input:hover,
+select:hover {
+  background: #101218;
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+input:focus,
+select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+button {
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease, transform 90ms ease;
+}
+
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.primary {
+  border-color: transparent;
+  background: linear-gradient(150deg, var(--shade-300), var(--shade-600));
+  color: var(--accent-ink);
+  font-weight: 600;
+  box-shadow: 0 10px 22px -16px rgba(0, 0, 0, 0.95);
+}
+
+.primary:hover:not(:disabled) {
+  background: linear-gradient(150deg, var(--shade-200), var(--shade-500));
+}
+
+.ghost {
+  border: 1px solid var(--panel-edge);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.ghost:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.hint {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.jobs {
+  gap: 9px;
+}
+
+.job {
+  padding: 11px 13px;
+  border: 1px solid var(--panel-edge);
+  border-radius: 11px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.012));
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.job:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.job .detail {
+  font-size: 11.5px;
+}
+
+.badge {
+  padding: 3px 9px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.badge.active {
+  border-color: var(--accent);
+}
+
+.job .bar-track,
+.bar-track {
+  height: 7px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.bar-fill {
+  background: linear-gradient(90deg, var(--shade-400), var(--shade-600));
+}
+
+.log li {
+  color: #d3d8e1;
+}
+
+.log .time {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The list views the other three programs draw: a row per platform, package or emulator. */
+.platforms,
+.entries,
+.emulators {
+  gap: 6px;
+}
+
+.platforms > *,
+.entries > *,
+.emulators > * {
+  border: 1px solid var(--panel-edge);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.025);
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.platforms > *:hover,
+.entries > *:hover,
+.emulators > *:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.empty,
+.error {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.error {
+  color: var(--bad);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.14);
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.26);
+  background-clip: content-box;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 1ms !important;
+    animation-duration: 1ms !important;
+  }
 }

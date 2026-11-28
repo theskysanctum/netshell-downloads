@@ -245,3 +245,57 @@ document.getElementById('token-form').addEventListener('submit', async (event) =
 })
 
 refresh(() => api.state())
+
+// --- The family accent ---------------------------------------------------------------------------
+// One colour, six shades, read from NetShell's Settings → Theme. Polled rather than pushed, because
+// this program has no channel back to the shell: cheap, and it picks a change up within a few
+// seconds without a restart.
+
+const ACCENT_FALLBACK = '#f2f2f2'
+
+function shadeParts(hex) {
+  const match = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(hex || ''))
+  return match ? [parseInt(match[1], 16), parseInt(match[2], 16), parseInt(match[3], 16)] : null
+}
+
+function toHex(channels) {
+  return '#' + channels.map((value) => Math.max(0, Math.min(255, Math.round(value))).toString(16).padStart(2, '0')).join('')
+}
+
+function mixTo(target, amount) {
+  const channels = shadeParts(currentAccent) || [242, 242, 242]
+  const towards = target === 'white' ? 255 : 0
+  return toHex(channels.map((value) => value + (towards - value) * amount))
+}
+
+let currentAccent = ACCENT_FALLBACK
+
+function applyAccent(accent) {
+  const channels = shadeParts(accent)
+  if (!channels) return
+  currentAccent = accent
+  const root = document.documentElement.style
+  const luminance = (0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]) / 255
+  root.setProperty('--accent', accent)
+  root.setProperty('--accent-ink', luminance > 0.55 ? '#0a0a0a' : '#f5f5f5')
+  root.setProperty('--shade-100', mixTo('white', 0.82))
+  root.setProperty('--shade-200', mixTo('white', 0.62))
+  root.setProperty('--shade-300', mixTo('white', 0.36))
+  root.setProperty('--shade-400', accent)
+  root.setProperty('--shade-500', mixTo('black', 0.3))
+  root.setProperty('--shade-600', mixTo('black', 0.55))
+}
+
+async function syncShellAccent() {
+  const bridge = window.netshellDownloads
+  if (!bridge || typeof bridge.accent !== 'function') return
+  try {
+    const accent = await bridge.accent()
+    if (accent && accent !== currentAccent) applyAccent(accent)
+  } catch {
+    // the window keeps the accent it already has
+  }
+}
+
+syncShellAccent()
+setInterval(syncShellAccent, 4000)
