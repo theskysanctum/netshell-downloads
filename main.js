@@ -19,6 +19,7 @@ const os = require('node:os')
 const path = require('node:path')
 
 const core = require('./vendor/netshell-core')
+const paths = require('./paths')
 const queue = require('./queue')
 
 const SMOKE = process.argv.includes('--smoke')
@@ -46,7 +47,6 @@ function jobsFile() {
 
 function defaultSettings() {
   return {
-    romsRoot: path.join(ROOT, 'ROMs'),
     stagingDir: path.join(ROOT, 'Downloads'),
     aria2Path: '',
     rpcPort: 6800,
@@ -55,22 +55,26 @@ function defaultSettings() {
 }
 
 function currentSettings() {
-  if (settings !== null) return settings
-
-  try {
-    settings = { ...defaultSettings(), ...JSON.parse(fs.readFileSync(settingsFile(), 'utf8')) }
-  } catch {
-    settings = defaultSettings()
+  if (settings === null) {
+    try {
+      settings = { ...defaultSettings(), ...JSON.parse(fs.readFileSync(settingsFile(), 'utf8')) }
+    } catch {
+      settings = defaultSettings()
+    }
   }
 
-  return settings
+  // The games folder is the shell's shared setting, so a download lands in the folder the library
+  // and every other NetShell program read.
+  return { ...settings, romsRoot: paths.read().romsRoot }
 }
 
 function saveSettings(patch = {}) {
-  settings = { ...currentSettings(), ...patch }
+  // Only this app's own settings are stored here; the games folder is the shell's.
+  const { romsRoot, ...own } = { ...currentSettings(), ...patch }
+  settings = own
   fs.mkdirSync(path.dirname(settingsFile()), { recursive: true })
   fs.writeFileSync(settingsFile(), `${JSON.stringify(settings, null, 2)}\n`)
-  return settings
+  return currentSettings()
 }
 
 function currentJobs() {
@@ -282,7 +286,9 @@ function registerHandlers() {
     })
 
     if (result.canceled || result.filePaths.length === 0) return { state: buildState(), file: null }
-    saveSettings({ [keys[kind]]: result.filePaths[0] })
+    // The games folder is shared with the rest of NetShell; the staging folder is this app's own.
+    if (kind === 'roms') paths.write({ romsRoot: result.filePaths[0] })
+    else saveSettings({ [keys[kind]]: result.filePaths[0] })
     return { state: buildState(), file: null }
   })
 
@@ -469,6 +475,7 @@ function runSmoke() {
       `${JSON.stringify({
         ok: errors.length === 0,
         coreVersion: state.coreVersion,
+        romsRoot: state.settings.romsRoot,
         aria2Binary: state.aria2.binary,
         aria2Running: state.aria2.running,
         jobs: state.jobs.length,
