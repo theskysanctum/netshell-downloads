@@ -358,12 +358,12 @@ elements.concurrency.addEventListener('change', async () => {
 
 refresh(() => api.state())
 
-// --- Remote control -------------------------------------------------------------------------------
-// The window is read from a sofa: arrows and a D-pad move a visible focus from target to target,
-// Enter or A presses the focused one, Escape or B lets go of it. Focus is moved by geometry rather
-// than tab order, so Down goes to the thing below whatever is focused, not to the next input in the
-// markup. Nothing here builds a second focus model: the focused element is still a real button,
-// input or select, so Enter and the mouse behave exactly as before.
+// --- Ten-foot focus ------------------------------------------------------------------------------
+// The window is read from a sofa: the arrows move a visible focus from target to target, Enter
+// presses the focused one and Escape lets go of it. Focus is moved by geometry rather than tab
+// order, so Down goes to the thing below whatever is focused, not to the next input in the markup.
+// Nothing here builds a second focus model: the focused element is still a real button, input or
+// select, so Enter and the mouse behave exactly as before.
 
 const FOCUSABLE = 'button, input, select, textarea, [tabindex="0"]'
 
@@ -452,63 +452,7 @@ window.addEventListener('keydown', (event) => {
   }
 })
 
-// Gamepads report through the Gamepad API: D-pad 12-15, A is button 0, B is button 1, and the left
-// stick repeats the arrows once it is pushed past a dead zone. Edges are tracked so holding a button
-// does not race through menus.
-const PAD_DIRECTIONS = { 12: [0, -1], 13: [0, 1], 14: [-1, 0], 15: [1, 0] }
-const padHeld = new Set()
-const stickHeld = { x: 0, y: 0 }
-
-function pollGamepad() {
-  const pads = navigator.getGamepads ? navigator.getGamepads() : []
-  for (const pad of pads) {
-    if (!pad || !pad.connected) continue
-
-    for (const [index, direction] of Object.entries(PAD_DIRECTIONS)) {
-      const pressed = Boolean(pad.buttons[Number(index)] && pad.buttons[Number(index)].pressed)
-      const key = `${pad.index}:${index}`
-      if (pressed && !padHeld.has(key)) {
-        padHeld.add(key)
-        moveFocus(direction[0], direction[1])
-      } else if (!pressed) {
-        padHeld.delete(key)
-      }
-    }
-
-    const pressA = Boolean(pad.buttons[0] && pad.buttons[0].pressed)
-    const pressB = Boolean(pad.buttons[1] && pad.buttons[1].pressed)
-    if (pressA && !padHeld.has(`${pad.index}:A`)) {
-      padHeld.add(`${pad.index}:A`)
-      if (document.activeElement && typeof document.activeElement.click === 'function') document.activeElement.click()
-    } else if (!pressA) {
-      padHeld.delete(`${pad.index}:A`)
-    }
-    if (pressB && !padHeld.has(`${pad.index}:B`)) {
-      padHeld.add(`${pad.index}:B`)
-      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
-    } else if (!pressB) {
-      padHeld.delete(`${pad.index}:B`)
-    }
-
-    const axisX = Number(pad.axes[0] || 0)
-    const axisY = Number(pad.axes[1] || 0)
-    const dead = 0.55
-    const horizontal = Math.abs(axisX) > dead ? Math.sign(axisX) : 0
-    const vertical = Math.abs(axisY) > dead ? Math.sign(axisY) : 0
-    const axisKey = `${horizontal}:${vertical}`
-    if (axisKey !== '0:0' && stickHeld.key !== axisKey) {
-      stickHeld.key = axisKey
-      moveFocus(horizontal, vertical)
-    } else if (axisKey === '0:0') {
-      stickHeld.key = '0:0'
-    }
-  }
-
-  setTimeout(pollGamepad, 90)
-}
-
 focusElement(elements.jobs.querySelector('button') ?? document.getElementById('capture'))
-pollGamepad()
 
 // --- The family accent ---------------------------------------------------------------------------
 // One colour, six shades, read from NetShell's Settings → Theme. Polled rather than pushed, because

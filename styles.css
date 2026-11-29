@@ -829,7 +829,7 @@ button {
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03));
 }
 
-/* The controller legend, pinned like the launcher's own bar so it is always readable. */
+/* The keyboard legend, pinned like the launcher's own bar so it is always readable. */
 .tv-hint {
   position: sticky;
   bottom: 0;
