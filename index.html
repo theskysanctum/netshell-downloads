@@ -21,6 +21,18 @@
     <main>
       <section class="panel">
         <div class="panel-head">
+          <h2>Queue</h2>
+          <p>aria2 does the transferring; this list is its state, polled from the RPC.</p>
+          <div class="head-actions">
+            <button class="ghost" id="pause-all" type="button">Pause all</button>
+            <button class="ghost" id="clear-finished" type="button">Clear finished</button>
+          </div>
+        </div>
+        <ul class="jobs" id="jobs"></ul>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
           <h2>Capture</h2>
           <p>Copy a link anywhere and it lands here. Nothing is filed or renamed: the file goes straight into the downloads folder with the name the server gave it.</p>
         </div>
@@ -65,18 +77,6 @@
         </form>
       </section>
 
-      <section class="panel">
-        <div class="panel-head">
-          <h2>Queue</h2>
-          <p>aria2 does the transferring; this list is its state, polled from the RPC.</p>
-          <div class="head-actions">
-            <button class="ghost" id="pause-all" type="button">Pause all</button>
-            <button class="ghost" id="clear-finished" type="button">Clear finished</button>
-          </div>
-        </div>
-        <ul class="jobs" id="jobs"></ul>
-      </section>
-
       <section class="panel log-panel">
         <div class="panel-head">
           <h2>Activity</h2>
@@ -84,6 +84,12 @@
         <ol class="log" id="log"></ol>
       </section>
     </main>
+
+    <footer class="tv-hint">
+      <span>Arrows / D-pad to move</span>
+      <span>A or Enter to choose</span>
+      <span>B or Esc to step back</span>
+    </footer>
 
     <script src="renderer.js"></script>
   </body>

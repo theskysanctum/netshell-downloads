@@ -21,6 +21,9 @@ const elements = {
 let state = null
 let lastEngineNote = null
 let lastCaptureNote = null
+// One live row per job. Rows are updated in place rather than rebuilt: the queue is polled every
+// second and a half, and rebuilding it would throw the focus away mid-press on a gamepad.
+const rows = new Map()
 
 function log(message, tone = 'plain') {
   const item = document.createElement('li')
@@ -46,47 +49,40 @@ function formatBytes(bytes) {
 
 const SPEED_STEPS = [0, 1, 2, 5, 10, 20]
 
-function jobRow(job, index, count) {
+/**
+ * One queue row, built once. Its update() rewrites the few values a poll can change, so the buttons
+ * inside keep their identity - and their focus - across updates.
+ */
+function createRow() {
   const item = document.createElement('li')
   item.className = 'job'
 
   const name = document.createElement('div')
   name.className = 'name'
-  name.textContent = job.name
-  name.title = job.source
-
-  const size = document.createElement('div')
-  size.className = 'detail'
-  size.textContent =
-    job.status === 'complete'
-      ? `${formatBytes(job.bytesTotal)} · saved${job.target ? ` as ${job.target}` : ''}`
-      : job.status === 'error'
-        ? (job.error ?? 'error')
-        : `${formatBytes(job.bytesDone)} of ${formatBytes(job.bytesTotal)}${job.speed > 0 ? ` · ${formatBytes(job.speed)}/s` : ''}`
 
   const badge = document.createElement('span')
-  badge.className = `badge ${job.status}`
-  badge.textContent = job.status === 'complete' ? 'saved' : job.kind
+  badge.className = 'badge'
+
+  const detail = document.createElement('div')
+  detail.className = 'detail'
 
   const actions = document.createElement('div')
   actions.className = 'row-actions'
 
-  if (job.status === 'complete') {
-    const reveal = document.createElement('button')
-    reveal.className = 'ghost'
-    reveal.textContent = 'Show'
-    reveal.title = 'Open the folder with this file selected'
-    reveal.addEventListener('click', async () => {
-      state = await api.reveal(job.id)
-      render()
-    })
-    actions.append(reveal)
-  }
+  const reveal = document.createElement('button')
+  reveal.className = 'ghost'
+  reveal.textContent = 'Show'
+  reveal.title = 'Open the folder with this file selected'
+  reveal.addEventListener('click', async () => {
+    if (job === null) return
+    state = await api.reveal(job.id)
+    render()
+  })
 
   const remove = document.createElement('button')
   remove.className = 'ghost'
-  remove.textContent = job.status === 'complete' ? 'Forget' : 'Remove'
   remove.addEventListener('click', async () => {
+    if (job === null) return
     remove.disabled = true
     try {
       state = await api.remove(job.id)
@@ -97,51 +93,45 @@ function jobRow(job, index, count) {
       remove.disabled = false
     }
   })
-  actions.append(remove)
 
-  const track = document.createElement('div')
-  track.className = 'bar-track'
-  const fill = document.createElement('div')
-  fill.className = 'bar-fill'
-  const fraction = job.bytesTotal > 0 ? Math.min(job.bytesDone / job.bytesTotal, 1) : job.status === 'complete' ? 1 : 0
-  fill.style.width = `${Math.round(fraction * 100)}%`
-  if (job.status === 'error') fill.classList.add('bad')
-  track.append(fill)
+  actions.append(reveal, remove)
 
-  // Pausing, queue order and a cap for this one download, kept together so the row stays one line.
   const controls = document.createElement('div')
   controls.className = 'controls'
 
-  if (job.status === 'active' || job.status === 'waiting' || job.status === 'paused') {
-    const hold = document.createElement('button')
-    hold.className = 'ghost'
-    hold.textContent = job.status === 'paused' ? 'Resume' : 'Pause'
-    hold.addEventListener('click', async () => {
-      hold.disabled = true
-      try {
-        state = await api.pause(job.id, job.status !== 'paused')
-        render()
-      } catch (error) {
-        log(error.message, 'bad')
-        hold.disabled = false
-      }
-    })
-    controls.append(hold)
-  }
-
-  for (const [direction, glyph, title] of [['up', '↑', 'Move up the queue'], ['down', '↓', 'Move down the queue']]) {
-    const button = document.createElement('button')
-    button.className = 'ghost'
-    button.textContent = glyph
-    button.title = title
-    button.disabled = direction === 'up' ? index === 0 : index === count - 1
-    button.addEventListener('click', async () => {
-      button.disabled = true
-      state = await api.move(job.id, direction)
+  const hold = document.createElement('button')
+  hold.className = 'ghost'
+  hold.addEventListener('click', async () => {
+    if (job === null) return
+    hold.disabled = true
+    try {
+      state = await api.pause(job.id, job.status !== 'paused')
       render()
-    })
-    controls.append(button)
-  }
+    } catch (error) {
+      log(error.message, 'bad')
+      hold.disabled = false
+    }
+  })
+
+  const up = document.createElement('button')
+  up.className = 'ghost'
+  up.textContent = '↑'
+  up.title = 'Move up the queue'
+  up.addEventListener('click', async () => {
+    if (job === null) return
+    state = await api.move(job.id, 'up')
+    render()
+  })
+
+  const down = document.createElement('button')
+  down.className = 'ghost'
+  down.textContent = '↓'
+  down.title = 'Move down the queue'
+  down.addEventListener('click', async () => {
+    if (job === null) return
+    state = await api.move(job.id, 'down')
+    render()
+  })
 
   const limit = document.createElement('select')
   limit.className = 'limit'
@@ -150,19 +140,60 @@ function jobRow(job, index, count) {
     const option = document.createElement('option')
     option.value = String(step * 1024 * 1024)
     option.textContent = step === 0 ? 'No speed limit' : `${step} MB/s`
-    option.selected = Number(job.speedLimit || 0) === step * 1024 * 1024
     limit.append(option)
   }
-  limit.disabled = job.status === 'complete' || job.status === 'error'
   limit.addEventListener('change', async () => {
+    if (job === null) return
     state = await api.limit(job.id, Number(limit.value))
     render()
     log(`${job.name}: ${limit.value === '0' ? 'no speed limit' : `${formatBytes(Number(limit.value))}/s`}.`)
   })
-  controls.append(limit)
 
-  item.append(name, badge, size, actions, controls, track)
-  return item
+  controls.append(hold, up, down, limit)
+
+  const track = document.createElement('div')
+  track.className = 'bar-track'
+  const fill = document.createElement('div')
+  fill.className = 'bar-fill'
+  track.append(fill)
+
+  item.append(name, badge, detail, actions, controls, track)
+
+  let job = null
+
+  const update = (next, index, count) => {
+    job = next
+
+    name.textContent = job.name
+    name.title = job.source
+
+    badge.className = `badge ${job.status}`
+    badge.textContent = job.status === 'complete' ? 'saved' : job.kind
+
+    detail.textContent =
+      job.status === 'complete'
+        ? `${formatBytes(job.bytesTotal)} · saved${job.target ? ` as ${job.target}` : ''}`
+        : job.status === 'error'
+          ? (job.error ?? 'error')
+          : `${formatBytes(job.bytesDone)} of ${formatBytes(job.bytesTotal)}${job.speed > 0 ? ` · ${formatBytes(job.speed)}/s` : ''}`
+
+    reveal.hidden = job.status !== 'complete'
+    remove.textContent = job.status === 'complete' ? 'Forget' : 'Remove'
+
+    const running = job.status === 'active' || job.status === 'waiting' || job.status === 'paused'
+    hold.hidden = !running
+    hold.textContent = job.status === 'paused' ? 'Resume' : 'Pause'
+    up.disabled = index === 0
+    down.disabled = index === count - 1
+    limit.disabled = job.status === 'complete' || job.status === 'error'
+    limit.value = String(Number(job.speedLimit || 0))
+
+    const fraction = job.bytesTotal > 0 ? Math.min(job.bytesDone / job.bytesTotal, 1) : job.status === 'complete' ? 1 : 0
+    fill.style.width = `${Math.round(fraction * 100)}%`
+    fill.classList.toggle('bad', job.status === 'error')
+  }
+
+  return { item, update }
 }
 
 function render() {
@@ -181,14 +212,39 @@ function render() {
 
   elements.add.disabled = false
 
-  elements.jobs.replaceChildren()
-  if (jobs.length === 0) {
-    const empty = document.createElement('li')
-    empty.className = 'hint'
-    empty.textContent = capture.on ? 'Nothing yet. Copy a link and it appears here.' : 'Nothing queued yet.'
-    elements.jobs.append(empty)
+  // The rows are reconciled rather than replaced: an existing row is updated where it stands, and
+  // only a job that has gone from the queue takes its row with it.
+  const seen = new Set()
+  jobs.forEach((job, index) => {
+    let row = rows.get(job.id)
+    if (row === undefined) {
+      row = createRow()
+      rows.set(job.id, row)
+    }
+    row.update(job, index, jobs.length)
+    if (elements.jobs.children[index] !== row.item) {
+      elements.jobs.insertBefore(row.item, elements.jobs.children[index] ?? null)
+    }
+    seen.add(job.id)
+  })
+  for (const [id, row] of rows) {
+    if (seen.has(id)) continue
+    row.item.remove()
+    rows.delete(id)
   }
-  jobs.forEach((job, index) => elements.jobs.append(jobRow(job, index, jobs.length)))
+
+  const empty = document.getElementById('jobs-empty')
+  if (jobs.length === 0) {
+    if (empty === null) {
+      const item = document.createElement('li')
+      item.id = 'jobs-empty'
+      item.className = 'hint'
+      item.textContent = capture.on ? 'Nothing yet. Copy a link and it appears here.' : 'Nothing queued yet.'
+      elements.jobs.append(item)
+    }
+  } else if (empty !== null) {
+    empty.remove()
+  }
 
   if (document.activeElement !== elements.concurrency) elements.concurrency.value = String(settings.maxConcurrent ?? 5)
   const anyPaused = jobs.some((job) => job.status === 'paused')
@@ -301,6 +357,158 @@ elements.concurrency.addEventListener('change', async () => {
 })
 
 refresh(() => api.state())
+
+// --- Remote control -------------------------------------------------------------------------------
+// The window is read from a sofa: arrows and a D-pad move a visible focus from target to target,
+// Enter or A presses the focused one, Escape or B lets go of it. Focus is moved by geometry rather
+// than tab order, so Down goes to the thing below whatever is focused, not to the next input in the
+// markup. Nothing here builds a second focus model: the focused element is still a real button,
+// input or select, so Enter and the mouse behave exactly as before.
+
+const FOCUSABLE = 'button, input, select, textarea, [tabindex="0"]'
+
+function focusables() {
+  return [...document.querySelectorAll(FOCUSABLE)].filter(
+    (element) => !element.disabled && element.type !== 'hidden' && element.getClientRects().length > 0,
+  )
+}
+
+function focusElement(element) {
+  if (!element) return
+  const previous = document.querySelector('.tv-focus')
+  if (previous !== null) previous.classList.remove('tv-focus')
+  element.classList.add('tv-focus')
+  element.focus({ preventScroll: true })
+  element.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' })
+}
+
+/** The nearest focusable in one direction, judged by where its middle sits on screen. */
+function moveFocus(dx, dy) {
+  const list = focusables()
+  if (list.length === 0) return
+  const current = document.activeElement
+  if (!list.includes(current)) {
+    focusElement(list[0])
+    return
+  }
+
+  const from = current.getBoundingClientRect()
+  const cx = from.left + from.width / 2
+  const cy = from.top + from.height / 2
+
+  let best = null
+  let bestScore = Infinity
+
+  for (const element of list) {
+    if (element === current) continue
+    const box = element.getBoundingClientRect()
+    const ex = box.left + box.width / 2
+    const ey = box.top + box.height / 2
+    // Only what lies ahead counts; behind the current target is never the next press.
+    const ahead = dx !== 0 ? (ex - cx) * dx : (ey - cy) * dy
+    if (ahead <= 2) continue
+    const across = dx !== 0 ? Math.abs(ey - cy) : Math.abs(ex - cx)
+    const score = ahead + across * 2
+    if (score < bestScore) {
+      bestScore = score
+      best = element
+    }
+  }
+
+  if (best !== null) focusElement(best)
+}
+
+function isTextField(element) {
+  if (element === null) return false
+  if (element.tagName === 'TEXTAREA') return true
+  if (element.tagName !== 'INPUT') return false
+  return !['checkbox', 'radio', 'button', 'submit'].includes(element.type)
+}
+
+window.addEventListener('keydown', (event) => {
+  const directions = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }
+  const direction = directions[event.key]
+
+  if (direction !== undefined) {
+    // A text field keeps its own arrows: left and right are for the caret, not for the layout.
+    if (isTextField(document.activeElement) && direction[0] !== 0) return
+    event.preventDefault()
+    moveFocus(direction[0], direction[1])
+    return
+  }
+
+  if (event.key === 'Escape') {
+    const focused = document.querySelector('.tv-focus')
+    if (focused !== null) focused.classList.remove('tv-focus')
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur()
+    const first = elements.jobs.querySelector('button') ?? document.getElementById('capture')
+    focusElement(first)
+    return
+  }
+
+  if (event.key === 'Enter' && document.activeElement && document.activeElement.tagName === 'BODY') {
+    event.preventDefault()
+    focusElement(focusables()[0])
+  }
+})
+
+// Gamepads report through the Gamepad API: D-pad 12-15, A is button 0, B is button 1, and the left
+// stick repeats the arrows once it is pushed past a dead zone. Edges are tracked so holding a button
+// does not race through menus.
+const PAD_DIRECTIONS = { 12: [0, -1], 13: [0, 1], 14: [-1, 0], 15: [1, 0] }
+const padHeld = new Set()
+const stickHeld = { x: 0, y: 0 }
+
+function pollGamepad() {
+  const pads = navigator.getGamepads ? navigator.getGamepads() : []
+  for (const pad of pads) {
+    if (!pad || !pad.connected) continue
+
+    for (const [index, direction] of Object.entries(PAD_DIRECTIONS)) {
+      const pressed = Boolean(pad.buttons[Number(index)] && pad.buttons[Number(index)].pressed)
+      const key = `${pad.index}:${index}`
+      if (pressed && !padHeld.has(key)) {
+        padHeld.add(key)
+        moveFocus(direction[0], direction[1])
+      } else if (!pressed) {
+        padHeld.delete(key)
+      }
+    }
+
+    const pressA = Boolean(pad.buttons[0] && pad.buttons[0].pressed)
+    const pressB = Boolean(pad.buttons[1] && pad.buttons[1].pressed)
+    if (pressA && !padHeld.has(`${pad.index}:A`)) {
+      padHeld.add(`${pad.index}:A`)
+      if (document.activeElement && typeof document.activeElement.click === 'function') document.activeElement.click()
+    } else if (!pressA) {
+      padHeld.delete(`${pad.index}:A`)
+    }
+    if (pressB && !padHeld.has(`${pad.index}:B`)) {
+      padHeld.add(`${pad.index}:B`)
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    } else if (!pressB) {
+      padHeld.delete(`${pad.index}:B`)
+    }
+
+    const axisX = Number(pad.axes[0] || 0)
+    const axisY = Number(pad.axes[1] || 0)
+    const dead = 0.55
+    const horizontal = Math.abs(axisX) > dead ? Math.sign(axisX) : 0
+    const vertical = Math.abs(axisY) > dead ? Math.sign(axisY) : 0
+    const axisKey = `${horizontal}:${vertical}`
+    if (axisKey !== '0:0' && stickHeld.key !== axisKey) {
+      stickHeld.key = axisKey
+      moveFocus(horizontal, vertical)
+    } else if (axisKey === '0:0') {
+      stickHeld.key = '0:0'
+    }
+  }
+
+  setTimeout(pollGamepad, 90)
+}
+
+focusElement(elements.jobs.querySelector('button') ?? document.getElementById('capture'))
+pollGamepad()
 
 // --- The family accent ---------------------------------------------------------------------------
 // One colour, six shades, read from NetShell's Settings → Theme. Polled rather than pushed, because
