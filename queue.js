@@ -2,17 +2,15 @@
 
 // The download engine, in plain Node so it can be exercised against a fake aria2 without Electron.
 //
-// aria2c does the transfer and holds the queue: this module only speaks its JSON-RPC, takes
-// http(s) links, magnets and .torrent files (aria2 handles all three itself), and moves finished
-// ROMs into <ROM root>/<slug> using the core's platform table. Real-Debrid is optional: a hoster
-// link is unrestrict-ed to a direct URL first, and the resolved URL is what aria2 is given.
+// aria2c does the transfer and holds the queue: this module only speaks its JSON-RPC, takes the
+// links a user copies (http(s) and magnets; aria2 follows a .torrent it is handed), and turns a
+// copied hoster page into a direct link through Real-Debrid when a token is saved.
+//
+// Nothing here knows what a ROM is: a download is a file, and it stays where aria2 put it.
 
-const { spawn } = require('node:child_process')
 const fs = require('node:fs')
 const fsp = require('node:fs/promises')
 const path = require('node:path')
-
-const core = require('./vendor/netshell-core')
 
 const REALDEBRID_API = 'https://api.real-debrid.com/rest/1.0'
 
@@ -113,6 +111,19 @@ class Aria2Client {
   }
 }
 
+/**
+ * The link inside whatever was copied. A copied line is often a link with a title around it ("Some
+ * Game - https://…"), so the first link is taken out of the text rather than requiring the text to
+ * be nothing but a link; trailing punctuation from prose is trimmed.
+ */
+function linkFromText(text) {
+  const value = String(text ?? '').trim()
+  if (value.length === 0) return ''
+  const match = /(https?:\/\/[^\s"'<>]+|magnet:\?[^\s"'<>]+)/i.exec(value)
+  if (match === null) return ''
+  return match[1].replace(/[)\]},.;]+$/, '')
+}
+
 /** .torrent on disk becomes the base64 aria2.addTorrent wants; everything else is a URI. */
 async function toSource(source) {
   const trimmed = String(source ?? '').trim()
@@ -181,121 +192,13 @@ function isUnsupportedHoster(error) {
   return error instanceof UnrestrictError && error.code === UNSUPPORTED_HOSTER
 }
 
-/**
- * Where a finished file belongs: the slug the user chose for the job, or — when they left it on
- * auto — the single platform whose known dumps include the extension. Ambiguous extensions (.iso,
- * .zip) stay where they are and come back with the candidates, never a guess.
- */
-function destinationFor(fileName, romsRoot, slug = null) {
-  const extension = path.extname(fileName).toLowerCase()
-
-  if (typeof slug === 'string' && slug.length > 0) {
-    return { slug, folder: core.platforms.romFolder(romsRoot, slug), candidates: [] }
-  }
-
-  const candidates = core.platforms.findByExtension(extension).map((platform) => platform.slug)
-  if (candidates.length === 1) {
-    return { slug: candidates[0], folder: core.platforms.romFolder(romsRoot, candidates[0]), candidates }
-  }
-
-  return { slug: null, folder: null, candidates }
-}
-
-/** An unused name in a folder: a second copy becomes "Game (2).gba" rather than replacing the first. */
-async function unusedName(folder, name) {
-  const extension = path.extname(name)
-  const stem = name.slice(0, name.length - extension.length)
-  for (let copy = 2; copy < 100; copy += 1) {
-    const candidate = path.join(folder, `${stem} (${copy})${extension}`)
-    if (!fs.existsSync(candidate)) return candidate
-  }
-  return path.join(folder, `${stem} (${Date.now()})${extension}`)
-}
-
-/** Moves a finished file into its platform folder. Returns what happened, never throws on "no". */
-async function routeFile({ filePath, romsRoot, slug = null }) {
-  const name = path.basename(filePath)
-
-  if (!fs.existsSync(filePath)) return { routed: false, reason: `${name} is not on disk yet.`, candidates: [] }
-
-  const destination = destinationFor(name, romsRoot, slug)
-  if (destination.folder === null) {
-    return {
-      routed: false,
-      reason: destination.candidates.length === 0
-        ? `${path.extname(name) || 'That file'} is not a format any platform knows.`
-        : `Pick a platform: ${destination.candidates.slice(0, 5).join(', ')}${destination.candidates.length > 5 ? ', …' : ''}`,
-      candidates: destination.candidates,
-    }
-  }
-
-  await fsp.mkdir(destination.folder, { recursive: true })
-
-  // The same file already there is not copied over again; a different file under the same name keeps
-  // both, because a pool makes two copies of a game possible in a way a single folder did not.
-  const wanted = path.join(destination.folder, name)
-  if (fs.existsSync(wanted)) {
-    const [mine, theirs] = await Promise.all([fsp.stat(filePath), fsp.stat(wanted)])
-    if (mine.size === theirs.size) {
-      await fsp.rm(filePath, { force: true })
-      return { routed: true, slug: destination.slug, target: wanted, duplicate: true, candidates: destination.candidates }
-    }
-    const renamed = await unusedName(destination.folder, name)
-    await fsp.rename(filePath, renamed)
-    return { routed: true, slug: destination.slug, target: renamed, renamed: true, candidates: destination.candidates }
-  }
-
-  await fsp.rename(filePath, wanted)
-  return { routed: true, slug: destination.slug, target: wanted, candidates: destination.candidates }
-}
-
-/** Archives a job may hand over: unpacked into staging, then each ROM inside is filed on its own. */
-const ARCHIVES = new Set(['.zip'])
-
-function isArchive(filePath) {
-  return ARCHIVES.has(path.extname(String(filePath || '')).toLowerCase())
-}
-
-async function walk(dir) {
-  const found = []
-  for (const entry of await fsp.readdir(dir, { withFileTypes: true })) {
-    const full = path.join(dir, entry.name)
-    if (entry.isDirectory()) found.push(...(await walk(full)))
-    else found.push(full)
-  }
-  return found
-}
-
-/**
- * A .zip of ROMs becomes the ROMs themselves, using Windows' own Expand-Archive so no archiver has to
- * be bundled. Files that are not ROMs come back too; routing leaves them in staging with a note.
- */
-async function expandArchive(filePath, into) {
-  const quote = (value) => `'${String(value).replace(/'/g, "''")}'`
-  await fsp.mkdir(into, { recursive: true })
-  await new Promise((resolve, reject) => {
-    const child = spawn(
-      'powershell.exe',
-      ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', `Expand-Archive -LiteralPath ${quote(filePath)} -DestinationPath ${quote(into)} -Force`],
-      { stdio: 'ignore', windowsHide: true },
-    )
-    child.on('error', reject)
-    child.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`Expand-Archive stopped with code ${code}`))))
-  })
-  return walk(into)
-}
-
 module.exports = {
   REALDEBRID_API,
-  ARCHIVES,
-  isArchive,
-  expandArchive,
   UNSUPPORTED_HOSTER,
   UnrestrictError,
   Aria2Client,
+  linkFromText,
   toSource,
   unrestrictLink,
   isUnsupportedHoster,
-  destinationFor,
-  routeFile,
 }

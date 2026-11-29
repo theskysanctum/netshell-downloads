@@ -286,27 +286,6 @@ button:disabled {
   background: var(--bad);
 }
 
-.job .folder {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.job .folder-label {
-  flex: none;
-  color: var(--muted);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.job .folder select {
-  flex: 1;
-  min-width: 0;
-  max-width: 460px;
-}
-
 .job .controls {
   grid-column: 1 / -1;
   display: flex;
@@ -332,6 +311,13 @@ button:disabled {
   margin-bottom: 14px;
 }
 
+.row .switch {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+  justify-self: start;
+}
+
 .row .number {
   max-width: 90px;
   justify-self: start;
@@ -339,22 +325,6 @@ button:disabled {
 
 .row .hint {
   margin: 0;
-}
-
-.job .routing {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.job .routing select {
-  max-width: 260px;
-}
-
-.job .routing button {
-  padding: 6px 12px;
-  font-size: 12.5px;
 }
 
 .log-panel {

@@ -3,14 +3,11 @@
 const api = window.netshellDownloads
 
 const elements = {
-  coreLine: document.getElementById('core-line'),
-  engineLine: document.getElementById('engine-line'),
-  romsRoot: document.getElementById('roms-root'),
-  stagingDir: document.getElementById('staging-dir'),
+  capture: document.getElementById('capture'),
+  captureLine: document.getElementById('capture-line'),
+  downloadsDir: document.getElementById('downloads-dir'),
   aria2Path: document.getElementById('aria2-path'),
   source: document.getElementById('source'),
-  platform: document.getElementById('platform'),
-  folder: document.getElementById('folder'),
   add: document.getElementById('add'),
   jobs: document.getElementById('jobs'),
   log: document.getElementById('log'),
@@ -18,13 +15,12 @@ const elements = {
   concurrency: document.getElementById('concurrency'),
   pauseAll: document.getElementById('pause-all'),
   clearFinished: document.getElementById('clear-finished'),
+  engineLine: document.getElementById('engine-line'),
 }
 
 let state = null
 let lastEngineNote = null
-// The folder list only changes when the family's folders do, so the select is rebuilt then and kept
-// otherwise — rebuilding it on every progress update would steal the choice being made.
-let folderSignature = ''
+let lastCaptureNote = null
 
 function log(message, tone = 'plain') {
   const item = document.createElement('li')
@@ -48,20 +44,9 @@ function formatBytes(bytes) {
   return `${value.toFixed(unit === 0 ? 0 : 1)} ${units[unit]}`
 }
 
-// C:/x and C:\x are the same folder, and the job remembers whichever the window handed it.
-function samePath(a, b) {
-  return String(a || '').replace(/\//g, '\\').toLowerCase() === String(b || '').replace(/\//g, '\\').toLowerCase()
-}
-
-// A folder's name and what is left in it: pools exist for space, so the number belongs in the list.
-function folderLabel(folder) {
-  const base = folder.primary ? `${folder.path} (games folder)` : folder.path
-  return typeof folder.free === 'number' ? `${base} · ${formatBytes(folder.free)} free` : base
-}
-
 const SPEED_STEPS = [0, 1, 2, 5, 10, 20]
 
-function jobRow(job, folders, index, count) {
+function jobRow(job, index, count) {
   const item = document.createElement('li')
   item.className = 'job'
 
@@ -74,20 +59,29 @@ function jobRow(job, folders, index, count) {
   size.className = 'detail'
   size.textContent =
     job.status === 'complete'
-      ? `${formatBytes(job.bytesTotal)} · ${job.routeNote ?? 'complete'}`
+      ? `${formatBytes(job.bytesTotal)} · saved${job.target ? ` as ${job.target}` : ''}`
       : job.status === 'error'
         ? (job.error ?? 'error')
         : `${formatBytes(job.bytesDone)} of ${formatBytes(job.bytesTotal)}${job.speed > 0 ? ` · ${formatBytes(job.speed)}/s` : ''}`
 
   const badge = document.createElement('span')
   badge.className = `badge ${job.status}`
-  badge.textContent =
-    Array.isArray(job.platforms) && job.platforms.length > 1
-      ? `${job.platforms.length} platforms`
-      : (job.slug ?? job.kind)
+  badge.textContent = job.status === 'complete' ? 'saved' : job.kind
 
   const actions = document.createElement('div')
   actions.className = 'row-actions'
+
+  if (job.status === 'complete') {
+    const reveal = document.createElement('button')
+    reveal.className = 'ghost'
+    reveal.textContent = 'Show'
+    reveal.title = 'Open the folder with this file selected'
+    reveal.addEventListener('click', async () => {
+      state = await api.reveal(job.id)
+      render()
+    })
+    actions.append(reveal)
+  }
 
   const remove = document.createElement('button')
   remove.className = 'ghost'
@@ -113,40 +107,6 @@ function jobRow(job, folders, index, count) {
   fill.style.width = `${Math.round(fraction * 100)}%`
   if (job.status === 'error') fill.classList.add('bad')
   track.append(fill)
-
-  // Where the download is filed, with the chance to change it while it is still queued. Once the
-  // files are filed the folder is history rather than a setting, so the row only says where they went.
-  const destination = document.createElement('div')
-  destination.className = 'folder'
-
-  const label = document.createElement('span')
-  label.className = 'folder-label'
-  label.textContent = job.routedTo === null ? 'Lands in' : 'Filed in'
-
-  const folder = document.createElement('select')
-  folder.className = 'folder-select'
-  folder.title = job.folder || ''
-  for (const candidate of folders) {
-    const option = document.createElement('option')
-    option.value = candidate.path
-    option.textContent = folderLabel(candidate)
-    option.selected = samePath(candidate.path, job.folder)
-    folder.append(option)
-  }
-  folder.disabled = job.routedTo !== null
-  folder.addEventListener('change', async () => {
-    folder.disabled = true
-    try {
-      state = await api.setFolder(job.id, folder.value)
-      render()
-      log(`${job.name} will be filed in ${folder.value}.`)
-    } catch (error) {
-      log(error.message, 'bad')
-      render()
-    }
-  })
-
-  destination.append(label, folder)
 
   // Pausing, queue order and a cap for this one download, kept together so the row stays one line.
   const controls = document.createElement('div')
@@ -201,89 +161,23 @@ function jobRow(job, folders, index, count) {
   })
   controls.append(limit)
 
-  item.append(name, badge, size, actions, destination, controls, track)
-
-  // A finished file whose extension alone does not name a platform: offer the candidates rather
-  // than guessing, and file it the moment the user picks one.
-  if (job.status === 'complete' && !job.routedTo && Array.isArray(job.candidates) && job.candidates.length > 0) {
-    const routing = document.createElement('div')
-    routing.className = 'routing'
-
-    const select = document.createElement('select')
-    for (const slug of job.candidates) {
-      const option = document.createElement('option')
-      option.value = slug
-      option.textContent = slug
-      select.append(option)
-    }
-
-    const file = document.createElement('button')
-    file.className = 'primary'
-    file.textContent = 'File as…'
-    file.addEventListener('click', async () => {
-      file.disabled = true
-      try {
-        state = await api.route(job.id, select.value)
-        render()
-        log(`${job.name} filed under ${select.value}.`, 'good')
-      } catch (error) {
-        log(error.message, 'bad')
-      } finally {
-        file.disabled = false
-      }
-    })
-
-    routing.append(select, file)
-    item.append(routing)
-  }
-
+  item.append(name, badge, size, actions, controls, track)
   return item
 }
 
 function render() {
-  const { settings, aria2, jobs, platforms, coreVersion } = state
+  const { settings, aria2, jobs, capture } = state
 
-  elements.coreLine.textContent = `Core ${coreVersion} · ${platforms.length} platforms`
-  elements.romsRoot.textContent = settings.romsRoot
-  elements.stagingDir.textContent = settings.stagingDir
+  elements.downloadsDir.textContent = settings.downloadsDir
   elements.aria2Path.textContent = aria2.binary ?? 'not found'
   elements.engineLine.textContent = aria2.running
     ? `Engine: aria2 ${aria2.version ?? ''} on port ${settings.rpcPort}`
     : `Engine: stopped${aria2.error ? ` — ${aria2.error}` : ''}`
 
-  if (elements.platform.options.length === 0) {
-    const auto = document.createElement('option')
-    auto.value = ''
-    auto.textContent = 'Auto (by extension)'
-    elements.platform.append(auto)
-
-    for (const platform of platforms) {
-      const option = document.createElement('option')
-      option.value = platform.slug
-      option.textContent = `${platform.name} (${platform.slug})`
-      elements.platform.append(option)
-    }
-  }
-
-  const folders = state.folders || []
-  const signature = folders.map((folder) => folder.path).join('|')
-  if (signature !== folderSignature) {
-    folderSignature = signature
-    const previous = elements.folder.value
-    elements.folder.replaceChildren()
-    for (const folder of folders) {
-      const option = document.createElement('option')
-      option.value = folder.path
-      option.textContent = folderLabel(folder)
-      elements.folder.append(option)
-    }
-    // Leaving the folder to the numbers rather than the alphabet: the roomiest one gets the file.
-    const most = document.createElement('option')
-    most.value = '__most'
-    most.textContent = 'Most free space'
-    elements.folder.append(most)
-    if (folders.some((folder) => folder.path === previous) || previous === '__most') elements.folder.value = previous
-  }
+  if (document.activeElement !== elements.capture) elements.capture.checked = capture.on
+  elements.captureLine.textContent = capture.on
+    ? 'Watching the clipboard: a copied link starts downloading.'
+    : 'Clipboard capture is off. Use Add a link below.'
 
   elements.add.disabled = false
 
@@ -291,10 +185,10 @@ function render() {
   if (jobs.length === 0) {
     const empty = document.createElement('li')
     empty.className = 'hint'
-    empty.textContent = 'Nothing queued yet.'
+    empty.textContent = capture.on ? 'Nothing yet. Copy a link and it appears here.' : 'Nothing queued yet.'
     elements.jobs.append(empty)
   }
-  jobs.forEach((job, index) => elements.jobs.append(jobRow(job, folders, index, jobs.length)))
+  jobs.forEach((job, index) => elements.jobs.append(jobRow(job, index, jobs.length)))
 
   if (document.activeElement !== elements.concurrency) elements.concurrency.value = String(settings.maxConcurrent ?? 5)
   const anyPaused = jobs.some((job) => job.status === 'paused')
@@ -304,6 +198,10 @@ function render() {
     if (aria2.error) log(aria2.error, 'bad')
     lastEngineNote = aria2.error
   }
+
+  // A link the watcher could not queue (no aria2, a refused token) says so once, not every poll.
+  if (capture.note && capture.note !== lastCaptureNote) log(capture.note, 'bad')
+  lastCaptureNote = capture.note
 }
 
 async function refresh(action) {
@@ -333,6 +231,12 @@ document.getElementById('start-engine').addEventListener('click', async (event) 
   }
 })
 
+elements.capture.addEventListener('change', async () => {
+  state = await api.capture(elements.capture.checked)
+  render()
+  log(state.capture.on ? 'Clipboard capture on.' : 'Clipboard capture off.')
+})
+
 document.getElementById('pick-torrent').addEventListener('click', async () => {
   const result = await api.pick('torrent')
   state = result.state
@@ -348,25 +252,20 @@ for (const button of document.querySelectorAll('[data-pick]')) {
   })
 }
 
-document.getElementById('add').addEventListener('click', async (event) => {
+elements.add.addEventListener('click', async (event) => {
   const button = event.currentTarget
   button.disabled = true
   try {
-    state = await api.add({
-      source: elements.source.value,
-      slug: elements.platform.value,
-      folder: elements.folder.value,
-    })
+    const result = await api.add({ source: elements.source.value })
+    state = result.state
     render()
-    // A link that was refused - a Real-Debrid token that does not work, say - still leaves a row, so
-    // the row decides what to report. Saying "added" over a failed job would claim a download that
-    // never started, and the link stays in the box to be tried again.
-    const newest = state.jobs[0]
-    if (newest && newest.status === 'error') {
-      log(newest.error || 'That link could not be added.', 'bad')
-    } else {
+    // A link that was refused - a Real-Debrid token that does not work, say - leaves the text in the
+    // box to be tried again, and says why instead of claiming a download that never started.
+    if (result.ok || result.duplicate) {
       elements.source.value = ''
-      log('Added to the queue.')
+      log(result.ok ? 'Added to the queue.' : 'That link is already in the queue.')
+    } else {
+      log(result.error || 'That link could not be added.', 'bad')
     }
   } catch (error) {
     log(error.message, 'bad')
@@ -382,8 +281,6 @@ document.getElementById('token-form').addEventListener('submit', async (event) =
   log(state.hasToken ? 'Real-Debrid token saved (encrypted by Windows).' : 'Real-Debrid token cleared.')
 })
 
-document.getElementById('token').placeholder = 'API token (optional)'
-
 document.getElementById('pause-all').addEventListener('click', async () => {
   const paused = state !== null && state.jobs.some((job) => job.status === 'paused')
   state = await api.pauseAll(!paused)
@@ -394,7 +291,7 @@ document.getElementById('pause-all').addEventListener('click', async () => {
 document.getElementById('clear-finished').addEventListener('click', async () => {
   state = await api.clearFinished()
   render()
-  log('Finished rows cleared and their staging folders removed.')
+  log('Finished rows cleared. The files stay in the downloads folder.')
 })
 
 elements.concurrency.addEventListener('change', async () => {

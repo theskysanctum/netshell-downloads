@@ -1,8 +1,8 @@
 {
   "name": "netshell-downloads",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
-  "description": "NetShell Downloads: an aria2c queue that files finished ROMs into the platform folders",
+  "description": "NetShell Downloads: watches the clipboard and downloads every copied link with aria2c",
   "main": "main.js",
   "type": "commonjs",
   "scripts": {

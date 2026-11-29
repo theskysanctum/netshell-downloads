@@ -12,7 +12,7 @@
         <span class="mark">N</span>
         <div>
           <h1>NetShell Downloads</h1>
-          <p class="sub" id="core-line">Loading core…</p>
+          <p class="sub" id="capture-line">Watching the clipboard…</p>
         </div>
       </div>
       <button class="ghost" id="start-engine">Start aria2</button>
@@ -21,18 +21,18 @@
     <main>
       <section class="panel">
         <div class="panel-head">
-          <h2>Folders</h2>
-          <p>Finished files are filed into <code>&lt;folder&gt;/&lt;slug&gt;</code> under the folder chosen here, the ones NetShell Config creates.</p>
+          <h2>Capture</h2>
+          <p>Copy a link anywhere and it lands here. Nothing is filed or renamed: the file goes straight into the downloads folder with the name the server gave it.</p>
         </div>
         <div class="row">
-          <label>ROM root</label>
-          <code id="roms-root">—</code>
-          <button class="ghost" data-pick="roms">Choose…</button>
+          <label for="capture">Clipboard</label>
+          <input id="capture" class="switch" type="checkbox" checked />
+          <span class="hint">download every link that is copied</span>
         </div>
         <div class="row">
-          <label>Staging</label>
-          <code id="staging-dir">—</code>
-          <button class="ghost" data-pick="staging">Choose…</button>
+          <label>Saved to</label>
+          <code id="downloads-dir">—</code>
+          <button class="ghost" data-pick="downloads">Choose…</button>
         </div>
         <div class="row">
           <label>aria2c.exe</label>
@@ -49,18 +49,13 @@
 
       <section class="panel">
         <div class="panel-head">
-          <h2>Add a download</h2>
-          <p>An http(s) link, a magnet, or a .torrent file. A hoster link is unresolve-d first when a Real-Debrid token is saved.</p>
+          <h2>Add a link</h2>
+          <p>For a link that is already copied elsewhere: an http(s) link, a magnet, or a .torrent file. A hoster page is unresolve-d first when a Real-Debrid token is saved.</p>
         </div>
         <div class="row add-row">
           <label for="source">Source</label>
           <input id="source" placeholder="https://… or magnet:?xt=…" autocomplete="off" spellcheck="false" />
           <button class="ghost" id="pick-torrent">.torrent…</button>
-        </div>
-        <div class="row">
-          <label for="platform">Platform</label>
-          <select id="platform"></select>
-          <select id="folder" aria-label="Where the download lands" title="The games folder or a drive pool"></select>
           <button class="primary" id="add">Add</button>
         </div>
         <form class="row form" id="token-form">

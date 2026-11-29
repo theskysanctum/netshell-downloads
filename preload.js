@@ -11,9 +11,8 @@ contextBridge.exposeInMainWorld('netshellDownloads', {
   start: () => ipcRenderer.invoke('dl:start'),
   pick: (kind) => ipcRenderer.invoke('dl:pick', kind),
   setToken: (token) => ipcRenderer.invoke('dl:set-token', token),
+  capture: (on) => ipcRenderer.invoke('dl:capture', on),
   add: (payload) => ipcRenderer.invoke('dl:add', payload),
-  route: (id, slug) => ipcRenderer.invoke('dl:route', id, slug),
-  setFolder: (id, folder) => ipcRenderer.invoke('dl:set-folder', id, folder),
   pause: (id, paused) => ipcRenderer.invoke('dl:pause', id, paused),
   pauseAll: (paused) => ipcRenderer.invoke('dl:pause-all', paused),
   move: (id, direction) => ipcRenderer.invoke('dl:move', id, direction),
@@ -21,6 +20,7 @@ contextBridge.exposeInMainWorld('netshellDownloads', {
   concurrency: (value) => ipcRenderer.invoke('dl:concurrency', value),
   clearFinished: () => ipcRenderer.invoke('dl:clear-finished'),
   remove: (id) => ipcRenderer.invoke('dl:remove', id),
+  reveal: (id) => ipcRenderer.invoke('dl:reveal', id),
   onUpdate: (callback) => {
     const listener = (_event, state) => callback(state)
     ipcRenderer.on('dl:update', listener)
